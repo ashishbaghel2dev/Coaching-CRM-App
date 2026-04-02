@@ -1,0 +1,99 @@
+@extends('Admin.layouts.app')
+
+@section('content')
+
+<section class="main-dash">
+    <div class="container-fluid">
+        <div class="student-detail-header">
+            <div>
+                <h4 class="">Student Details</h4>
+                <p class="breadcrum">Dashboard / Student / {{ $student->name ?? 'Details' }}</p>
+            </div>
+            <div class="header-btn-box">
+                <a href="#" class="login-detail-btn">Login Deatils</a>
+                <a href="#" class="edit-btn">Edit Student</a>
+            </div>
+        </div>
+
+        <div class="student-detail-dashbard">
+
+            <div class="student-detail-dashbard-left">
+                <div class="student-profile-card">
+                    <div class="profile-header">
+                        <img src="{{ asset($student->image) }}" alt="Student Avatar" class="profile-img">
+                        <div class="profile-meta">
+                            <span class="status-pill">{{$student->status}}</span>
+                            <h5 >{{ $student->first_name }} {{ $student->last_name }}</h5>
+                            <p class="adm-number">{{ $student->admission_number }}</p>
+                        </div>
+                    </div>
+
+                    <div class="info-grid">
+
+                        <div class="info-item"><span>Roll No</span> <strong>{{ $student->id }}</strong></div>
+                        <div class="info-item"><span>Gender</span> <strong>{{ $student->gender }}</strong></div>
+                        <div class="info-item"><span>Class</span> <strong>{{ $student->class->name }}</strong></div>
+                        <div class="info-item"><span>Section</span> <strong>{{ $student->section->name }}</strong></div>
+                        <div class="info-item"><span>Date of Birth</span> <strong>{{
+                                \Carbon\Carbon::parse($student->date_of_birth)->format('d M Y') }}</strong></div>
+                        <div class="info-item"><span>Religion</span> <strong>{{ $student->religion }}</strong></div>
+                        <div class="info-item"><span>Category</span> <strong>{{ $student->category }}</strong></div>
+                        <div class="info-item"><span>Father's Name</span> <strong>{{ $student->father_name }}</strong>
+                        </div>
+                        <div class="info-item"><span>Mother's Name</span> <strong>{{ $student->mother_name }}</strong>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+
+                        <button class="fee-btn w-100">Add Fees</button>
+                    </div>
+                </div>
+                <div class="contact-card">
+                    <h4 class="card-title">Primary Contact Info</h4>
+
+                    <div class="contact-row">
+                        <div class="icon-box">
+                            <i class="fa-solid fa-phone"></i>
+                        </div>
+                        <div class="info">
+                            <span class="label">Phone Number</span>
+                            <span class="value">{{ $student->contact_number }}</span>
+                        </div>
+                    </div>
+
+                    <div class="contact-row">
+                        <div class="icon-box">
+                            <i class="fa-solid fa-envelope"></i>
+                        </div>
+                        <div class="info">
+                            <span class="label">Email Address</span>
+                            <span class="value">{{ $student->email }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <div class="student-detail-dashbard-right">
+
+              <div class="student-tabs">
+    <a href="{{ route('student.details', $student->id) }}" class="tab-link {{ request()->routeIs('student.details') ? 'active' : '' }}">
+        <i class="fa-solid fa-user-graduate"></i> Student Details
+    </a>
+    <a href="#" class="tab-link {{ request()->routeIs('student.timetable') ? 'active' : '' }}">
+        <i class="fa-solid fa-table-list"></i> Time Table
+    </a>
+<a href="{{ route('student.fees', $student->id) }}" class="tab-link {{ request()->routeIs('student.fees') ? 'active' : '' }}">
+        <i class="fa-solid fa-file-invoice-dollar"></i> Fees
+    </a>
+    </div>
+
+                @yield('student_content')
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@endsection
