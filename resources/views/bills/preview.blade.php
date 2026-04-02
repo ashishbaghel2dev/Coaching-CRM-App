@@ -4,17 +4,47 @@
 
 @section('content')
 
-<div style="padding:10px; background:#f1f1f1; text-align:right;">
-    <a href="{{ route('bill.download', $id) }}" 
-       style="padding:8px 15px; background:green; color:white; text-decoration:none;">
-       Download PDF
-    </a>
-        <a href="{{ url()->previous() }}" class="btn cancel">Cancel</a>
-</div>
+<section>
+    <div class="container">
 
-<iframe src="{{ route('bill.preview', $id) }}" 
-        style="width:100%; height:90vh; border:none;">
-</iframe>
+        <div class="box-btn">
+            <h4>Students</h4>
+            <div class="header-btn-box">
+                
+                <a href="{{ route('bill.download', $id) }}" class="donwlaod-btn">
+                    Download PDF
+                </a>
+
+                <a href="{{ url()->previous() }}" class="fee-btn">Cancel</a>
+            </div>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="loader-box">
+            <div class="spinner"></div>
+            <p>Loading Invoice...</p>
+        </div>
+
+        <!-- Iframe -->
+        <iframe 
+            src="{{ route('bill.preview', $id) }}" 
+            class="invoice-frame"
+            id="invoiceFrame"
+            onload="hideLoader()">
+        </iframe>
+
+    </div>
+</section>
 
 @endsection
 
+
+<script>
+    function hideLoader() {
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('invoiceFrame').style.display = 'block';
+    }
+    setTimeout(() => {
+    hideLoader();
+}, 5000);
+</script>
