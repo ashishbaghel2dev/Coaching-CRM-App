@@ -312,7 +312,8 @@
     height: 50px;
     border-radius: 50%;
 }
-.student-card-profile a{
+
+.student-card-profile a {
     text-decoration: none;
     color: black;
 }
@@ -426,8 +427,9 @@
     transition: background-color 0.3s ease;
 }
 
-.fee-btn:hover {
-    background-color: #004aba;
+
+.bulk-btn:hover {
+    background-color: #10B981
     color: #fff;
 }
 
@@ -1202,29 +1204,37 @@
 }
 
 @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
 }
 
 .invoice-frame {
     width: 100%;
     height: 600px;
     border: none;
-    display: none; /* hidden until loaded */
+    display: none;
+    /* hidden until loaded */
 }
 
 
-    .personal-deatils{
-      padding: 20px;
-      background-color: white;
-      box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px;
-      border-radius: 10px;
-    }
+.personal-deatils {
+    padding: 20px;
+    background-color: white;
+    box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
 .parent-card {
     display: grid;
     align-items: center;
-grid-template-columns: 50% 50%;
-background-color: white;
+    grid-template-columns: 50% 50%;
+    background-color: white;
 
     border-radius: 10px;
     padding: 15px 30px 10px 15px;
@@ -1237,7 +1247,7 @@ background-color: white;
     align-items: center;
     gap: 15px;
 
- 
+
 }
 
 .parent-img {
@@ -1286,3 +1296,120 @@ background-color: white;
     font-size: 18px;
 }
 
+
+/* Container styling */
+.admission-details {
+    padding: 20px;
+    background-color: white;
+    box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px;
+    border-radius: 10px;
+    margin-top: 20px;
+    ;
+}
+
+.admission-details h3 {
+    color: #333;
+    margin-bottom: 15px;
+
+}
+
+/* Grid layout for the cards */
+.admission-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+/* Individual Card Style */
+.admission-card {
+    background: linear-gradient(135deg, #f6f6f6, #ffffff);
+    /* Dark professional gradient */
+    color: black;
+    /* White text */
+    padding: 12px 15px;
+    border-radius: 8px;
+    min-width: 160px;
+    flex: 1;
+    text-transform: capitalize;
+}
+
+
+
+/* Small size text styling */
+.admission-card h5 {
+    margin: 0;
+    text-transform: uppercase;
+    font-size: 0.65rem;
+    /* Very small */
+    letter-spacing: 1px;
+    opacity: 0.8;
+}
+
+.admission-card p {
+    margin: 5px 0 0 0;
+    font-size: 0.9rem;
+    /* Standard readable size */
+    font-weight: 600;
+    color: #004aba;
+}
+
+
+
+.student-select-card {
+    margin-bottom: 10px;
+}
+
+.student-card-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 12px;
+    border-radius: 3px;
+    background: white;
+    box-shadow: rgba(9, 30, 66, 0.25) 0px 1px 1px, rgba(9, 30, 66, 0.13) 0px 0px 1px 1px;
+    border-left: 1px solid #2e7d32;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+
+
+/* Checkbox styling */
+.student-card-inner input[type="checkbox"] {
+    width: 24px !important;
+    height: 24px !important;
+    cursor: pointer;
+}
+
+/* Student info */
+.student-info {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Name */
+.student-name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #222;
+}
+
+/* Meta info */
+.student-meta {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #666;
+}
+
+/* Divider */
+.divider {
+    margin: 0 6px;
+    color: #aaa;
+}
+
+/* Checked state highlight */
+.student-card input:checked+.student-info {
+    color: #2e7d32;
+    font-weight: 600;
+}

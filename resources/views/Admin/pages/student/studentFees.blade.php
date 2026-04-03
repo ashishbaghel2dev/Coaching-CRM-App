@@ -25,11 +25,21 @@ return '<i class="fa-solid fa-sort"></i>';
             <div class="fees-heading">
                 <h3>Fees</h3>
               <div class="header-btn-box">
-                <a href="{{ route('bill.view', $student->id) }}" class="login-detail-btn">
-    Generate Bill
-</a>
+              @php
+    $unpaidFees = \App\Models\StudentFee::where('student_id', $student->id)
+                    ->where('status', 'unpaid')
+                    ->count();
+@endphp
+
+@if($unpaidFees > 0)
+    <a href="{{ route('bill.view', $student->id) }}" class="login-detail-btn">
+        Generate Bill
+    </a>
+@endif
+                     <a href="{{ route('fees.create', $student->id) }}"  class="fee-btn"> Update All Bill Status</a>
+
                
-                  <a href="" class="fee-btn"><i class="fa-solid fa-plus"></i> Add New Fees</a>
+                  <a href="{{ route('fees.create', $student->id) }}"  class="fee-btn"><i class="fa-solid fa-plus"></i> Add New Fees</a>
               </div>
             </div>
             <div class="table-scroll">

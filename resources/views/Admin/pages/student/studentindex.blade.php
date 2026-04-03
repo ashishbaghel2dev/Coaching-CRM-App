@@ -9,9 +9,10 @@
                 <h4 class="">Student Details</h4>
                 <p class="breadcrum">Dashboard / Student / {{ $student->name ?? 'Details' }}</p>
             </div>
+
             <div class="header-btn-box">
-                <a href="#" class="login-detail-btn">Login Deatils</a>
-                <a href="#" class="edit-btn">Edit Student</a>
+                <a href="#" class="login-detail-btn" data-bs-toggle="modal" data-bs-target="#exampleModal">Login Deatils</a>
+                  <a  href="{{ route('students.edit', $student->id) }}" class="edit-btn">Edit Student</a>
             </div>
         </div>
 
@@ -44,8 +45,12 @@
                         </div>
                     </div>
                     <div class="mt-4">
-
-                        <button class="fee-btn w-100">Add Fees</button>
+                        
+                       <a href="{{ route('fees.create', $student->id) }}" >
+                        <button class="fee-btn w-100">
+                            Add Fees
+                        </button>
+                       </a>
                     </div>
                 </div>
                 <div class="contact-card">
@@ -95,5 +100,52 @@
         </div>
     </div>
 </section>
+
+
+
+<!-- Modal -->
+<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h1 class="modal-title fs-5" id="exampleModalLabel">Login Deatils</h1>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+      <div class="profile-header justify-content-center">
+                        <img src="{{ asset($student->image) }}" alt="Student Avatar" class="profile-img">
+                        <div class="profile-meta">
+
+                            <h5 >{{ $student->first_name }} {{ $student->last_name }}</h5>
+                            <p class="adm-number">{{ $student->class->name }} | {{ $student->section->name }}</p>
+                        </div>
+                    </div>
+
+                      <div>
+                <table class="table align-middle mb-0">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Username</th>
+                            <th>Password</th>
+                        </tr>
+                            
+                    </thead>
+                    <tbody>
+                        <tr>
+                                <td class="fs-6">{{ $student->username }}</td>
+                                <td class="fs-6">
+        {{ Str::mask($student->username, '*', 0) }}
+                                </td>
+                            </tr>
+                    </tbody>
+                </table>
+                      </div>
+      </div>
+    
+    </div>
+  </div>
+</div>
+
 
 @endsection

@@ -12,6 +12,8 @@ use App\Models\StudentFee;
 use App\Models\StudentBill;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
 
 
 // use App\Models\Invoice;
@@ -38,10 +40,10 @@ public function downloadBill($id)
 {
     $invoice = $this->getInvoiceData($id, true);
 
-    // Mark fees as paid
+    // Mark fees as paidgit pu
     StudentFee::where('student_id', $id)
         ->where('status', 'unpaid');
-        
+
 
     return Pdf::view('bills.invoice', [
         'invoice' => $invoice
@@ -50,6 +52,107 @@ public function downloadBill($id)
     ->name('Bill-'.$invoice['invoice_no'].'.pdf')
     ->download();
 }
+
+public function studentInvoiceList(Request $request)
+{
+    $classes = ClassModel::all();
+
+    $students = Student::with('class')
+        ->when($request->class_id, function ($query) use ($request) {
+            $query->where('class_id', $request->class_id);
+        })
+        ->whereHas('fees', function ($q) {
+            $q->where('status', 'unpaid');
+        })
+        ->get();
+
+    return view('Admin.pages.create.Bulk_student_list', compact('students', 'classes'));
+}
+
+public function previewMultiple()
+{
+    $files = session('files');
+
+    if (!$files) {
+        return redirect()->back()->with('error', 'No files found');
+    }
+
+    return view('bills.preview_multiple', compact('files'));
+}
+
+
+
+public function generateMultipleBills(Request $request)
+{
+    $studentIds = $request->students;
+
+    if (!$studentIds) {
+        return back()->with('error', 'No students selected');
+    }
+
+    // Create bills directory if not exists
+    if (!\Storage::disk('public')->exists('bills')) {
+        \Storage::disk('public')->makeDirectory('bills');
+    }
+
+    $generatedFiles = [];
+
+    foreach ($studentIds as $id) {
+        $invoice = $this->getInvoiceData($id, true);
+
+        $fileName = 'Bill-'.$invoice['invoice_no'].'.pdf';
+
+        Pdf::view('bills.invoice', [
+            'invoice' => $invoice
+        ])
+        ->format('A4')
+        ->disk('public')
+        ->save('bills/'.$fileName);
+
+        $generatedFiles[] = $fileName;
+    }
+
+    return redirect()->route('invoice.preview.multiple')
+        ->with('files', $generatedFiles);
+}
+
+public function downloadMultiple(Request $request)
+{
+    $files = $request->input('files');
+
+    if (!$files) {
+        return back()->with('error', 'No files selected');
+    }
+
+    $zipFileName = 'All_Bills_'.time().'.zip';
+    $zipPath = storage_path('app/public/bills/'.$zipFileName);
+
+    $zip = new \ZipArchive;
+
+    if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === TRUE) {
+
+        foreach ($files as $file) {
+            $filePath = storage_path('app/public/bills/'.$file);
+
+            if (file_exists($filePath)) {
+                $zip->addFile($filePath, $file);
+            }
+        }
+
+        $zip->close();
+        // dd($files);
+
+    } else {
+        return back()->with('error', 'Could not create ZIP file');
+    }
+
+    return response()->download($zipPath)->deleteFileAfterSend(true);
+}
+
+
+
+
+
 
 private function getInvoiceData($id, $saveInvoice = false)
 {

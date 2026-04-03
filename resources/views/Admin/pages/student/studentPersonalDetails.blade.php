@@ -2,6 +2,26 @@
 @extends('Admin.pages.student.studentindex')
 
 @section('student_content')
+<section class="admission-details">
+    <h3>Admission Details</h3>
+    <div class="admission-grid">
+        <div class="admission-card">
+            <h5>Admission Date</h5>
+<p>{{ \Carbon\Carbon::parse($student->admission_date)->format('M d, Y') }}</p>
+        </div>
+        <div class="admission-card">
+            <h5>Academic Year</h5>
+            <p>{{ $student->academic_year }}</p>
+        </div>
+        <div class="admission-card">
+            <h5>Admission Number</h5>
+            <p>{{ $student->admission_number }}</p>
+        </div>
+        <div class="admission-card">
+            <h5>Status</h5>
+            <p>{{ $student->status }}</p> </div>
+    </div>
+</section>
   <section class="personal-deatils">
             <h3>Personal Details</h3>
             <hr>
@@ -48,6 +68,23 @@
 
 </div>
 
+
+
   </section>
+
+<section class="admission-details">
+      <h3>Address Details</h3>
+       <div class="admission-card">
+            <h5>Address</h5>
+            <p>{{ $student->address }}</p>
+        </div>
+</section>
+ <section class="admission-details">
+      <h3>Other Details</h3>
+       <div class="admission-card">
+            <h5>Notes</h5>
+            <p>{{ $student->notes }}</p>
+        </div>
+</section>
  
 @endsection

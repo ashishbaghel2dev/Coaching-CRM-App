@@ -25,7 +25,11 @@ return '<i class="fa-solid fa-sort"></i>';
    Update Bulk Fees
 </a>
 
-<a href="#" class="login-detail-btn" data-bs-toggle="tooltip" data-bs-placement="top"
+<a href="{{ route('fees.bulk.form') }}" class="login-detail-btn" data-bs-toggle="tooltip" data-bs-placement="top"
+   title="Generate fees for selected students using a common fee structure">
+   Generate Bulk Fees
+</a>
+<a href="{{ route('fees.bulk.form') }}" class="login-detail-btn bg-warning text-black border-black" data-bs-toggle="tooltip" data-bs-placement="top"
    title="Generate fees for selected students using a common fee structure">
    Generate Bulk Fees
 </a>
@@ -59,6 +63,7 @@ return '<i class="fa-solid fa-sort"></i>';
                                 data-bs-placement="top" title="Reset Filter">Reset</a>
                         </div>
                     </form>
+                    
                 </div>
 
             </div>
