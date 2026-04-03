@@ -10,88 +10,146 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\StudentBill;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+
 // use App\Models\Invoice;
 
 
 class InvoiceController
 {
 
+    // Preview Bill (No Save in DB)
+    public function previewBill($id)
+    {
+        $invoice = $this->getInvoiceData($id, false);
 
-public function previewBill($id)
-{
-    $invoice = $this->getInvoiceData($id);
+        return Pdf::view('bills.invoice', [
+            'invoice' => $invoice
+        ])
+        ->format('A4')
+        ->name('Bill-'.$invoice['invoice_no'].'.pdf')
+        ->inline();
+    }
 
-    return Pdf::view('bills.invoice', [
-        'invoice' => $invoice
-    ])
-    ->format('A4')
-    ->name('Bill-'.$invoice['invoice_no'].'.pdf')
-    ->inline(); // Preview
-}
 
 public function downloadBill($id)
 {
-    $invoice = $this->getInvoiceData($id);
+    $invoice = $this->getInvoiceData($id, true);
 
-    // Mark fees as paid after download
+    // Mark fees as paid
     StudentFee::where('student_id', $id)
-        ->where('status', 'unpaid')
-        ->update(['status' => 'paid']);
+        ->where('status', 'unpaid');
+        
 
     return Pdf::view('bills.invoice', [
         'invoice' => $invoice
     ])
     ->format('A4')
     ->name('Bill-'.$invoice['invoice_no'].'.pdf')
-    ->download(); // Download
+    ->download();
 }
 
-private function getInvoiceData($id)
+private function getInvoiceData($id, $saveInvoice = false)
 {
     $student = Student::with('class')->findOrFail($id);
 
-    // Get last invoice number from DB
-    // $lastInvoice = \DB::table('invoices')->max('invoice_no');
-     $lastInvoice = 0;
+    Log::info('Invoice generation started for student ID: '.$id);
+    Log::info('Save invoice flag: '.($saveInvoice ? 'YES' : 'NO'));
+
+    // Invoice number
+    $lastInvoice = DB::table('invoices')->max('invoice_no');
     $billNumber = $lastInvoice ? $lastInvoice + 1 : 1;
+
+    Log::info('Generated Invoice Number: '.$billNumber);
 
     // Unpaid fees
     $feesData = StudentFee::where('student_id', $student->id)
                 ->where('status', 'unpaid')
                 ->get();
 
+    Log::info('Unpaid Fees Count: '.count($feesData));
+
     $feesArray = [];
     foreach ($feesData as $fee) {
         $feesArray[] = [
+            'id' => $fee->id,
             'month' => $fee->fees_of_month,
             'amount' => $fee->amount,
         ];
     }
 
     $totalAmount = collect($feesArray)->sum('amount');
+    Log::info('Total Amount: '.$totalAmount);
+
     $amountInWords = ucfirst($this->convertNumberToWords($totalAmount));
 
-    // // Save invoice record
-    // \DB::table('invoices')->insert([
-    //     'invoice_no' => $billNumber,
-    //     'student_id' => $student->id,
-    //     'total_amount' => $totalAmount,
-    //     'created_at' => now(),
-    //     'updated_at' => now(),
-    // ]);
+    // Save Invoice & Items only when downloading
+    if ($saveInvoice && count($feesArray) > 0) {
+
+        Log::info('Saving invoice to database...');
+
+        DB::beginTransaction();
+
+        try {
+            $invoiceId = DB::table('invoices')->insertGetId([
+                'invoice_no'   => $billNumber,
+                'student_id'   => $student->id,
+                'subtotal'     => $totalAmount,
+                'discount'     => 0,
+                'tax'          => 0,
+                'total_amount' => $totalAmount,
+                'invoice_date' => now(),
+                'status'       => 'paid',
+                'created_at'   => now(),
+                'updated_at'   => now(),
+            ]);
+
+            Log::info('Invoice saved with ID: '.$invoiceId);
+
+       
+
+            foreach ($feesArray as $fee) {
+                DB::table('invoice_items')->insert([
+                    
+                    'invoice_id' => $invoiceId,
+                    'student_fee_id' => $fee['id'] ?? null,
+                    'item_name'  => $fee['month'],
+                    'amount'     => $fee['amount'],
+                            'quantity'  => 1,
+                    'total'     => $fee['amount'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            Log::info('Invoice items saved');
+
+            DB::commit();
+            Log::info('Transaction committed');
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            Log::error('Invoice Save Failed: '.$e->getMessage());
+        }
+    }
 
     return [
-        'invoice_no' => $billNumber,
-        'student_name' => $student->first_name . " " . $student->last_name,
-        'class' => $student->class->name,
-        'fathername' => $student->father_name,
-        'contact' => $student->contact_number,
-        'fees' => $feesArray,
-        'total' => $totalAmount,
+        'invoice_no'     => $billNumber,
+        'student_name'   => $student->first_name . " " . $student->last_name,
+        'class'          => $student->class->name,
+        'fathername'     => $student->father_name,
+        'contact'        => $student->contact_number,
+        'fees'           => $feesArray,
+        'total'          => $totalAmount,
         'total_in_words' => $amountInWords,
-        'invoice_date' => now()->format('d-m-Y'),
+        'invoice_date'   => now()->format('d-m-Y'),
     ];
 }
+
+
+
 
 private function convertNumberToWords($number)
 {

@@ -75,11 +75,11 @@ Route::middleware(['admin.auth'])->group(function () {
     Route::post('/dashboard/student-fee/restore/{id}', [StudentFeeController::class, 'restore'])->name('trashfee.restore');
     Route::delete('/dashboard/student-fee/force-delete/{id}', [StudentFeeController::class, 'forceDelete'])->name('trashfee.forceDelete');
 
-Route::get('/bill/preview/{id}', [InvoiceController::class, 'previewBill'])->name('bill.preview');
-Route::get('/bill/download/{id}', [InvoiceController::class, 'downloadBill'])->name('bill.download');
+    Route::get('/bill/preview/{id}', [InvoiceController::class, 'previewBill'])->name('bill.preview');
+    Route::get('/bill/download/{id}', [InvoiceController::class, 'downloadBill'])->name('bill.download');
 
-Route::get('/bill/view/{id}', function($id){
-    return view('bills.preview', compact('id'));
-})->name('bill.view');
-    
+    Route::get('/bill/view/{id}', function ($id) {
+        return view('bills.preview', compact('id'));
+    })->name('bill.view');
+
 });

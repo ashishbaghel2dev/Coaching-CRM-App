@@ -153,11 +153,15 @@
                 </div>
             </div>
             <div class="student-card-profile">
-                <img src="{{ asset($student->image) }}" alt="Student Avatar">
+              <a  href="{{ route('student.details', $student->id) }}">
+                   <img src="{{ asset($student->image) }}" alt="Student Avatar">
+             </a>
                 <div>
-                    <h5>
+                    <a href="{{ route('student.details', $student->id) }}">
+                        <h5>
                         {{ $student->first_name }} {{ $student->last_name }}
                     </h5>
+                    </a>
                     <p>
                         {{ $student->class->name ?? '-' }}
                         , {{ $student->section->name ?? '-' }}
