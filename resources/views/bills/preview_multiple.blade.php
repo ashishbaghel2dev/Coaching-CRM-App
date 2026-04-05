@@ -1,25 +1,46 @@
-<form action="{{ route('invoice.download.multiple') }}" method="POST">
-@csrf
+@extends('Admin.layouts.app')
 
-<table border="1">
-<tr>
-    <th>Invoice</th>
-    <th>Preview</th>
-</tr>
+@section('title', 'Download Bills')
 
-@foreach($files as $file)
-<tr>
-    <td>{{ $file }}</td>
-    <td>
-        <a href="{{ asset('storage/bills/'.$file) }}" target="_blank">
-            Preview
-        </a>
-    </td>
-</tr>
+@section('content')
 
-<input type="hidden" name="files[]" value="{{ $file }}">
-@endforeach
-</table>
 
-<button type="submit">Download All Bills (ZIP)</button>
-</form>
+
+<div class="card">
+
+    <div class="title">
+        Generated Bills
+    </div>
+
+    <form action="{{ route('invoice.download.multiple') }}" method="POST">
+    @csrf
+
+    <table>
+        <tr>
+            <th>Invoice File</th>
+            <th>Preview</th>
+        </tr>
+
+        @foreach($files as $file)
+        <tr>
+            <td>{{ $file }}</td>
+            <td>
+                <a href="{{ asset('storage/bills/'.$file) }}" target="_blank" class="fee-btn">
+                    Preview
+                </a>
+            </td>
+        </tr>
+
+        <input type="hidden" name="files[]" value="{{ $file }}">
+        @endforeach
+    </table>
+
+    <button type="submit" class="login-detail-btn">
+        Download All Bills (ZIP)
+    </button>
+
+    </form>
+
+</div>
+
+@endsection

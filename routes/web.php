@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\StudentFeeController;
 use App\Http\Controllers\InvoiceController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\InvoiceHistoryController;
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -67,22 +70,32 @@ Route::middleware(['admin.auth'])->group(function () {
     Route::put('/fees/{id}', [StudentFeeController::class, 'update'])->name('fees.update');
 
     // Bulk Fees
-    Route::get('/dashboard/fees/bulk', [StudentFeeController::class, 'showBulkForm'])->name('fees.bulk.form');
-    Route::post('/dashboard/fees/bulk-store', [StudentFeeController::class, 'bulkFeeStore'])->name('fees.bulk.store');
+    Route::get('/dashboard/students/fees/bulk', [StudentFeeController::class, 'showBulkForm'])->name('fees.bulk.form');
+    Route::post('/dashboard/students/fees/bulk-store', [StudentFeeController::class, 'bulkFeeStore'])->name('fees.bulk.store');
 
     // Trash Fees
     Route::get('/dashboard/students/fees/trash', [StudentFeeController::class, 'showtrashfees'])->name('trashfee.show');
     Route::post('/dashboard/student-fee/restore/{id}', [StudentFeeController::class, 'restore'])->name('trashfee.restore');
     Route::delete('/dashboard/student-fee/force-delete/{id}', [StudentFeeController::class, 'forceDelete'])->name('trashfee.forceDelete');
 
-Route::get('/bill/preview/{id}', [InvoiceController::class, 'previewBill']);
-Route::get('/bill/download/{id}', [InvoiceController::class, 'downloadBill']);
+Route::get('/bill/preview/{id}', [InvoiceController::class, 'previewBill'])->name('bill.preview');
+Route::get('/bill/download/{id}', [InvoiceController::class, 'downloadBill'])->name('bill.download');
 
-Route::get('/invoices/students', [InvoiceController::class, 'studentInvoiceList'])->name('invoice.students');
-Route::post('/invoices/generate-multiple', [InvoiceController::class, 'generateMultipleBills'])->name('invoice.generate.multiple');
-Route::get('/invoices/preview-multiple', [InvoiceController::class, 'previewMultiple'])->name('invoice.preview.multiple');
-Route::post('/invoices/download-multiple', [InvoiceController::class, 'downloadMultiple'])->name('invoice.download.multiple');
+Route::get('/bill/view/{id}', function($id){
+    return view('bills.preview', compact('id'));
+})->name('bill.view');
 
+
+
+
+    Route::get('/dashboard/invoices/students', [InvoiceController::class, 'studentInvoiceList'])->name('invoice.students');
+    Route::post('/dashboard/invoices/generate-multiple', [InvoiceController::class, 'generateMultipleBills'])->name('invoice.generate.multiple');
+    Route::get('/dashboard/invoices/preview-multiple', [InvoiceController::class, 'previewMultiple'])->name('invoice.preview.multiple');
+    Route::post('/dashboard/invoices/download-multiple', [InvoiceController::class, 'downloadMultiple'])->name('invoice.download.multiple');
+
+
+    Route::get('dashboard/invoice-history', [InvoiceHistoryController::class, 'index'])
+        ->name('invoice.history');
 
 
     

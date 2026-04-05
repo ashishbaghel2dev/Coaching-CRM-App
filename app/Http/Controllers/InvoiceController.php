@@ -22,35 +22,34 @@ use Illuminate\Support\Facades\Storage;
 class InvoiceController
 {
 
-    // Preview Bill (No Save in DB)
-    public function previewBill($id)
-    {
-        $invoice = $this->getInvoiceData($id, false);
 
-        return Pdf::view('bills.invoice', [
-            'invoice' => $invoice
-        ])
-        ->format('A4')
-        ->name('Bill-'.$invoice['invoice_no'].'.pdf')
-        ->inline();
-    }
-
-
-public function downloadBill($id)
+public function previewBill($id)
 {
-    $invoice = $this->getInvoiceData($id, true);
-
-    // Mark fees as paidgit pu
-    StudentFee::where('student_id', $id)
-        ->where('status', 'unpaid');
-
+    $invoice = $this->getInvoiceData($id);
 
     return Pdf::view('bills.invoice', [
         'invoice' => $invoice
     ])
     ->format('A4')
     ->name('Bill-'.$invoice['invoice_no'].'.pdf')
-    ->download();
+    ->inline(); // Preview
+}
+
+public function downloadBill($id)
+{
+    $invoice = $this->getInvoiceData($id);
+
+    // Mark fees as paid after download
+    StudentFee::where('student_id', $id)
+        ->where('status', 'unpaid')
+        ->update(['status' => 'paid']);
+
+    return Pdf::view('bills.invoice', [
+        'invoice' => $invoice
+    ])
+    ->format('A4')
+    ->name('Bill-'.$invoice['invoice_no'].'.pdf')
+    ->download(); // Download
 }
 
 public function studentInvoiceList(Request $request)
@@ -140,7 +139,7 @@ public function downloadMultiple(Request $request)
         }
 
         $zip->close();
-        // dd($files);
+
 
     } else {
         return back()->with('error', 'Could not create ZIP file');

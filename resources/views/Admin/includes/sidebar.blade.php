@@ -40,7 +40,21 @@
 
        
  
-  
+    <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-gear"></i>
+                <span>Student Fees</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="/dashboard/students/fees">All Student Fees</a></li>
+                <li><a href="/dashboard/students/fees/bulk">Generate Bulk Fees</a></li>
+                <li><a href="/dashboard/invoices/students">Generate Bulk Inoices</a></li>
+
+                
+            </ul>
+        </li>
   <li class="accordion-item">
             <button class="accordion-header">
                 <i class="fa-solid fa-gear"></i>
