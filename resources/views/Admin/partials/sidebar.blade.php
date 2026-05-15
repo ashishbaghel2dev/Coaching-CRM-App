@@ -1,0 +1,111 @@
+<div class="sidebar">
+
+    <div class="logo">
+        <img src="/logo.png" alt="" class="img-fluid">
+    </div>
+
+    <div class="logo-text">
+        <h3>Youth Group</h3>
+    </div>
+
+    <hr class="light-hr">
+
+    <ul class="nav-links">
+
+        <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>Dashboard</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('dashboard') }}">Overview</a></li>
+                <li><a href="#">Analytics</a></li>
+            </ul>
+        </li>
+
+        <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-users"></i>
+                <span>Student</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('students.index') }}">All Students</a></li>
+                <li><a href="{{ route('students.create') }}">Add New Students</a></li>
+            </ul>
+        </li>
+
+        <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                <span>Teachers</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('teachers.index') }}">All Teachers</a></li>
+                <li><a href="{{ route('teachers.create') }}">Add Teacher</a></li>
+            </ul>
+        </li>
+
+       
+ 
+    <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-gear"></i>
+                <span>Student Fees</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('fees.index') }}">All Student Fees</a></li>
+                <li><a href="{{ route('fees.bulk.form') }}">Generate Bulk Fees</a></li>
+                <li><a href="{{ route('invoices.students') }}">Generate Bulk Invoices</a></li>
+
+                
+            </ul>
+        </li>
+        <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>Academics</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('attendance.index') }}">Attendance</a></li>
+                <li><a href="{{ route('timetables.create') }}">Create Timetable</a></li>
+                <li><a href="{{ route('time-slots.create') }}">Create Time Slot</a></li>
+            </ul>
+        </li>
+  <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-gear"></i>
+                <span>Settings</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="#">General</a></li>
+                <li><a href="{{ route('status.index') }}">Status Management</a></li>
+            </ul>
+        </li>
+        <li class="accordion-item">
+            <button class="accordion-header">
+             <i class="fa-solid fa-file-circle-xmark"></i>
+                <span>Trash Data</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('students.trash.index') }}">All Student Trash Data</a></li>
+         
+            </ul>
+        </li>
+
+
+    </ul>
+</div>

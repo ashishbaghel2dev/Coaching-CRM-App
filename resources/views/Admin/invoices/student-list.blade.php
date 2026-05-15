@@ -1,0 +1,77 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Add Student Fees')
+
+@section('content')
+
+
+<div class="dashboard-card">
+
+    <div class="page-title">
+        Student Fee Invoice Generator
+    </div>
+
+    <div class="top-bar">
+        <form method="GET" action="{{ route('invoices.students') }}" class="d-flex gap-2 flex-wrap">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Search student / admission no">
+            <select name="class_id" onchange="this.form.submit()">
+                <option value="">All Classes</option>
+                @foreach($classes as $class)
+                    <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                        {{ $class->name }}
+                    </option>
+                @endforeach
+            </select>
+            <button class="fee-btn">Filter</button>
+            <a href="{{ route('invoices.students') }}" class="login-detail-btn">Reset</a>
+        </form>
+
+        <form action="{{ route('invoices.generate-multiple') }}" method="POST">
+            @csrf
+            <button type="submit" class="fee-btn" {{ $students->isEmpty() ? 'disabled' : '' }}>
+                Generate Selected Bills
+            </button>
+    </div>
+
+    <table>
+        <tr>
+            <th><input type="checkbox" id="selectAll" class="checkbox"></th>
+            <th>Name</th>
+            <th>Class</th>
+            <th>Father</th>
+            <th>Unpaid Fees</th>
+        </tr>
+
+        @forelse($students as $student)
+        <tr>
+            <td>
+                <input type="checkbox" name="students[]" value="{{ $student->id }}" class="checkbox">
+            </td>
+            <td>{{ $student->first_name }} {{ $student->last_name }}</td>
+            <td>{{ $student->class->name }}</td>
+            <td>{{ $student->father_name }}</td>
+            <td>
+                {{ $student->fees->where('status','unpaid')->sum('amount') }}
+            </td>
+        </tr>
+        @empty
+        <tr>
+            <td colspan="5" class="text-center text-muted">No students with unpaid fees found</td>
+        </tr>
+        @endforelse
+    </table>
+
+    </form>
+
+    <p class="text-muted small mt-3 mb-0">{{ $students->count() }} students ready for bill generation</p>
+
+</div>
+
+<script>
+document.getElementById('selectAll').addEventListener('click', function() {
+    let checkboxes = document.querySelectorAll('input[name="students[]"]');
+    checkboxes.forEach(cb => cb.checked = this.checked);
+});
+</script>
+
+@endsection

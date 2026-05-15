@@ -13,6 +13,6 @@ class InvoiceHistoryController
                     ->orderBy('id', 'desc')
                     ->get();
 
-        return view('bills.invoicehistory', compact('invoices'));
+        return view('admin.invoices.history', compact('invoices'));
     }
 }

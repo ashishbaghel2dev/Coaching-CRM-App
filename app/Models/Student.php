@@ -12,6 +12,7 @@ class Student extends Model
 
     protected $fillable = [
         'academic_year',
+        'user_id',
         'admission_number',
         'student_id',
         'admission_date',
@@ -57,6 +58,11 @@ class Student extends Model
         return $this->belongsTo(ClassModel::class, 'class_id');
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function section()
     {
         return $this->belongsTo(Section::class, 'section_id'); // ✅ make explicit
@@ -94,4 +100,10 @@ class Student extends Model
 {
     return $this->hasMany(Invoice::class);
 }
+
+public function timetables()
+{
+    return $this->belongsToMany(Timetable::class, 'student_timetable');
+}
+
 }

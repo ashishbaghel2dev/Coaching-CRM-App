@@ -1,6 +1,9 @@
 <form method="POST" action="{{ route('login.post') }}">
     @csrf
 
+    <h3>Login</h3>
+    <p>Admin and student accounts can use this page.</p>
+
     {{-- Success Message --}}
     @if(session('success'))
         <div style="color: green;">

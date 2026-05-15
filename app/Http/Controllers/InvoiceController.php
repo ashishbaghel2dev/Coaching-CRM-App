@@ -60,12 +60,19 @@ public function studentInvoiceList(Request $request)
         ->when($request->class_id, function ($query) use ($request) {
             $query->where('class_id', $request->class_id);
         })
+        ->when($request->search, function ($query) use ($request) {
+            $query->where(function ($q) use ($request) {
+                $q->where('first_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('admission_number', 'like', '%'.$request->search.'%');
+            });
+        })
         ->whereHas('fees', function ($q) {
             $q->where('status', 'unpaid');
         })
         ->get();
 
-    return view('Admin.pages.create.Bulk_student_list', compact('students', 'classes'));
+    return view('admin.invoices.student-list', compact('students', 'classes'));
 }
 
 public function previewMultiple()
@@ -76,7 +83,7 @@ public function previewMultiple()
         return redirect()->back()->with('error', 'No files found');
     }
 
-    return view('bills.preview_multiple', compact('files'));
+    return view('admin.invoices.preview-multiple', compact('files'));
 }
 
 
@@ -111,7 +118,7 @@ public function generateMultipleBills(Request $request)
         $generatedFiles[] = $fileName;
     }
 
-    return redirect()->route('invoice.preview.multiple')
+    return redirect()->route('invoices.preview-multiple')
         ->with('files', $generatedFiles);
 }
 

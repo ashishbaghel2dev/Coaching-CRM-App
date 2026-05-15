@@ -1,15 +1,20 @@
 <?php
 
+use App\Http\Controllers\Admin\TimetableController;
+use App\Http\Controllers\Admin\TimeSlotController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentFeeController;
+use App\Http\Controllers\Admin\StatusController;
+use App\Http\Controllers\Admin\TeacherController;
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceHistoryController;
+use App\Http\Controllers\Student\StudentPortalController;
+use App\Http\Controllers\Teacher\TeacherDashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\InvoiceHistoryController;
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -33,70 +38,101 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::middleware(['student.auth'])->prefix('student')->name('student.')->controller(StudentPortalController::class)->group(function () {
+    Route::get('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/fees', 'fees')->name('fees');
+    Route::get('/attendance', 'attendance')->name('attendance');
+    Route::get('/timetable', 'timetable')->name('timetable');
+    Route::get('/invoices', 'invoices')->name('invoices');
+});
+
+Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->controller(TeacherDashboardController::class)->group(function () {
+    Route::get('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/students', 'students')->name('students');
+    Route::get('/attendance', 'attendance')->name('attendance');
+    Route::post('/attendance', 'storeAttendance')->name('attendance.store');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Admin Protected Routes
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['admin.auth'])->group(function () {
+Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::prefix('students')->name('students.')->controller(StudentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/trash', 'trashIndex')->name('trash.index');
+        Route::post('/{id}/restore', 'restore')->name('restore');
+        Route::delete('/{id}/trash', 'moveToTrash')->name('trash');
+        Route::delete('/{id}/force-delete', 'permanentDelete')->name('forceDelete');
+        Route::get('/{id}', 'ShowStudentDetails')->name('show');
+        Route::get('/{id}/fees', 'ShowStudentFees')->name('fees');
+        Route::get('/{id}/edit', 'edit')->name('edit');
+        Route::put('/{id}', 'update')->name('update');
+    });
 
-    // Students
-    Route::get('/dashboard/students', [StudentController::class, 'index'])->name('students.index');
-    Route::get('/dashboard/students/create', [StudentController::class, 'create'])->name('students.create');
-    Route::post('/dashboard/students', [StudentController::class, 'store'])->name('students.store');
-    Route::get('/dashboard/student/{id}', [StudentController::class, 'ShowStudentDetails'])->name('student.details');
-    Route::get('/dashboard/student/{id}/fees', [StudentController::class, 'ShowStudentFees'])->name('student.fees');
-    Route::get('/dashboard/students/{id}/edit', [StudentController::class, 'edit'])->name('students.edit');
-    Route::put('/students/{id}', [StudentController::class, 'update'])->name('students.update');
+    Route::prefix('teachers')->name('teachers.')->controller(TeacherController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{teacher}', 'show')->name('show');
+        Route::get('/{teacher}/edit', 'edit')->name('edit');
+        Route::put('/{teacher}', 'update')->name('update');
+        Route::post('/{teacher}/salary-payments', 'salaryStore')->name('salary-payments.store');
+    });
 
-    // Trash Students
-    Route::delete('/dashboard/students/trash/{id}', [StudentController::class, 'moveToTrash'])->name('student.trash');
-    Route::delete('/dashboard/students/permanent/{id}', [StudentController::class, 'permanentDelete'])->name('student.delete');
-    Route::post('/dashboard/students/restore/{id}', [StudentController::class, 'restore'])->name('student.restore');
-    Route::get('/dashboard/students/trash', [StudentController::class, 'trashIndex'])->name('students.trash.show');
+    Route::prefix('fees')->name('fees.')->controller(StudentFeeController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/bulk', 'showBulkForm')->name('bulk.form');
+        Route::post('/bulk', 'bulkFeeStore')->name('bulk.store');
+        Route::get('/trash', 'showtrashfees')->name('trash.index');
+        Route::post('/{id}/restore', 'restore')->name('restore');
+        Route::delete('/{id}/force-delete', 'forceDelete')->name('forceDelete');
+        Route::get('/{id}/edit', 'edit')->name('edit');
+        Route::put('/{id}', 'update')->name('update');
+        Route::delete('/{id}', 'destroy')->name('destroy');
+    });
 
-    Route::post('/students/restore/{id}', [StudentController::class, 'restore'])->name('students.restore');
-    Route::delete('/students/force-delete/{id}', [StudentController::class, 'permanentDelete'])->name('students.forceDelete');
+    Route::get('/students/{student}/fees/create', [StudentFeeController::class, 'create'])->name('fees.create');
 
-    // Fees
-    Route::get('/dashboard/students/fees', [StudentFeeController::class, 'index'])->name('fees.show');
-    Route::get('/dashboard/students/{student}/fees/create', [StudentFeeController::class, 'create'])->name('fees.create');
-    Route::post('/dashboard/students/fees', [StudentFeeController::class, 'store'])->name('fees.store');
-    Route::delete('/dashboard/student-fee/{id}', [StudentFeeController::class, 'destroy'])->name('fee.destroy');
-    Route::get('/dashboard/students/{id}/fees/edit', [StudentFeeController::class, 'edit'])->name('fees.edit');
-    Route::put('/fees/{id}', [StudentFeeController::class, 'update'])->name('fees.update');
+    Route::prefix('bills')->name('bills.')->controller(InvoiceController::class)->group(function () {
+        Route::get('/{id}/view', fn ($id) => view('admin.invoices.preview', compact('id')))->name('view');
+        Route::get('/{id}/preview', 'previewBill')->name('preview');
+        Route::get('/{id}/download', 'downloadBill')->name('download');
+    });
 
-    // Bulk Fees
-    Route::get('/dashboard/students/fees/bulk', [StudentFeeController::class, 'showBulkForm'])->name('fees.bulk.form');
-    Route::post('/dashboard/students/fees/bulk-store', [StudentFeeController::class, 'bulkFeeStore'])->name('fees.bulk.store');
+    Route::prefix('invoices')->name('invoices.')->group(function () {
+        Route::get('/students', [InvoiceController::class, 'studentInvoiceList'])->name('students');
+        Route::post('/generate-multiple', [InvoiceController::class, 'generateMultipleBills'])->name('generate-multiple');
+        Route::get('/preview-multiple', [InvoiceController::class, 'previewMultiple'])->name('preview-multiple');
+        Route::post('/download-multiple', [InvoiceController::class, 'downloadMultiple'])->name('download-multiple');
+        Route::get('/history', [InvoiceHistoryController::class, 'index'])->name('history');
+    });
 
-    // Trash Fees
-    Route::get('/dashboard/students/fees/trash', [StudentFeeController::class, 'showtrashfees'])->name('trashfee.show');
-    Route::post('/dashboard/student-fee/restore/{id}', [StudentFeeController::class, 'restore'])->name('trashfee.restore');
-    Route::delete('/dashboard/student-fee/force-delete/{id}', [StudentFeeController::class, 'forceDelete'])->name('trashfee.forceDelete');
+    Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+    });
 
-Route::get('/bill/preview/{id}', [InvoiceController::class, 'previewBill'])->name('bill.preview');
-Route::get('/bill/download/{id}', [InvoiceController::class, 'downloadBill'])->name('bill.download');
+    Route::prefix('timetables')->name('timetables.')->controller(TimetableController::class)->group(function () {
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+    });
 
-Route::get('/bill/view/{id}', function($id){
-    return view('bills.preview', compact('id'));
-})->name('bill.view');
+    Route::prefix('time-slots')->name('time-slots.')->controller(TimeSlotController::class)->group(function () {
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+    });
 
-
-
-
-    Route::get('/dashboard/invoices/students', [InvoiceController::class, 'studentInvoiceList'])->name('invoice.students');
-    Route::post('/dashboard/invoices/generate-multiple', [InvoiceController::class, 'generateMultipleBills'])->name('invoice.generate.multiple');
-    Route::get('/dashboard/invoices/preview-multiple', [InvoiceController::class, 'previewMultiple'])->name('invoice.preview.multiple');
-    Route::post('/dashboard/invoices/download-multiple', [InvoiceController::class, 'downloadMultiple'])->name('invoice.download.multiple');
-
-
-    Route::get('dashboard/invoice-history', [InvoiceHistoryController::class, 'index'])
-        ->name('invoice.history');
-
-
-    
+    Route::prefix('status')->name('status.')->controller(StatusController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::patch('/students/{student}', 'updateStudent')->name('students.update');
+        Route::patch('/users/{user}', 'updateUser')->name('users.update');
+    });
 });

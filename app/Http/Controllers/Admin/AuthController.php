@@ -15,6 +15,14 @@ class AuthController
     {
         // Prevent logged-in users from seeing login page
         if (Auth::check()) {
+            if (Auth::user()->role === 'teacher') {
+                return redirect()->route('teacher.dashboard');
+            }
+
+            if (Auth::user()->role === 'student') {
+                return redirect()->route('student.dashboard');
+            }
+
             return redirect()->route('dashboard');
         }
 
@@ -51,9 +59,8 @@ class AuthController
             return back()->with('error', 'Account blocked');
         }
 
-        // ✅ Check role (IMPORTANT)
-        if ($user->role !== 'admin') {
-            return back()->with('error', 'Access denied. Admin only.');
+        if (! in_array($user->role, ['admin', 'student', 'teacher'])) {
+            return back()->with('error', 'Access denied.');
         }
 
         // Login user
@@ -61,6 +68,14 @@ class AuthController
 
         // Prevent session fixation attack
         $request->session()->regenerate();
+
+        if ($user->role === 'student') {
+            return redirect()->route('student.dashboard')->with('success', 'Login successful');
+        }
+
+        if ($user->role === 'teacher') {
+            return redirect()->route('teacher.dashboard')->with('success', 'Login successful');
+        }
 
         return redirect()->route('dashboard')->with('success', 'Login successful');
     }

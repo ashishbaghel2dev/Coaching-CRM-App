@@ -31,4 +31,9 @@ class User extends Authenticatable
     {
         return 'username';
     }
+
+    public function teacher()
+    {
+        return $this->hasOne(Teacher::class);
+    }
 }

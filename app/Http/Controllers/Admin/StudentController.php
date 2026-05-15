@@ -7,7 +7,6 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentFee;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -53,6 +52,10 @@ class StudentController
             $sortBy = 'created_at';
         }
 
+        if (! in_array($order, ['asc', 'desc'])) {
+            $order = 'desc';
+        }
+
         $students = $query
             ->orderBy($sortBy, $order)
             ->paginate(8);
@@ -61,7 +64,7 @@ class StudentController
         $classes = ClassModel::all();
         $sections = Section::all();
 
-        return view('Admin.pages.students', compact(
+        return view('admin.students.index', compact(
             'students',
             'classes',
             'sections'
@@ -73,7 +76,7 @@ class StudentController
         $classes = ClassModel::all();
         $sections = Section::all();
 
-        return view('Admin.pages.create.creatStudent', compact('classes', 'sections'));
+        return view('admin.students.create', compact('classes', 'sections'));
     }
 
     public function store(Request $request)
@@ -93,7 +96,7 @@ class StudentController
             'category' => 'nullable|string',
             'father_name' => 'required|string',
             'father_number' => 'nullable|string',
-            'mother_name' => 'required|string',
+            'mother_name' => 'nullable|string',
             'mother_number' => 'nullable|string',
             'address' => 'nullable|string',
             'school_name' => 'nullable|string',
@@ -105,8 +108,6 @@ class StudentController
             'status' => 'nullable|in:active,inactive',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
-
-        $validated['password'] = Hash::make($validated['password']);
 
         // 📸 Image Upload (public folder)
         if ($request->hasFile('image')) {
@@ -131,6 +132,8 @@ class StudentController
     'status' => $validated['status'] === 'active' ? 1 : 0,
 ]);
 
+        $validated['user_id'] = $user->id;
+
         Student::create($validated);
 
         return redirect('/dashboard/students')
@@ -142,7 +145,7 @@ class StudentController
         $student = Student::with('class')->findOrFail($id);
 
         // Pass to the child view
-        return view('Admin.pages.student.studentPersonalDetails', compact('student'));
+        return view('admin.students.partials.personal-details', compact('student'));
     }
 
     public function ShowStudentFees(Request $request, $id)
@@ -169,12 +172,16 @@ class StudentController
             $sort = 'created_at';
         }
 
+        if (! in_array($direction, ['asc', 'desc'])) {
+            $direction = 'desc';
+        }
+
         $fees = StudentFee::where('student_id', $id)
             ->orderBy($sort, $direction)
             ->get();
 
         return view(
-            'Admin.pages.student.studentFees',
+            'admin.students.partials.fees',
             compact('student', 'fees', 'sort', 'direction')
         );
     }
@@ -185,7 +192,7 @@ class StudentController
         $classes = ClassModel::all();
         $sections = Section::all();
 
-        return view('Admin.pages.update.editStudent', compact('student', 'classes', 'sections'));
+        return view('admin.students.edit', compact('student', 'classes', 'sections'));
     }
 
     public function update(Request $request, $id)
@@ -204,7 +211,8 @@ class StudentController
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             'father_name' => 'required|string',
-            'mother_name' => 'required|string',
+            'mother_name' => 'nullable|string',
+            'school_name' => 'nullable|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
             'status' => 'nullable|in:active,inactive',
@@ -265,13 +273,13 @@ class StudentController
             ->latest()
             ->paginate(10);
 
-        return view('Admin.pages.trash.student', compact('students'));
+        return view('admin.students.trash.index', compact('students'));
     }
 
     public function restore($id)
     {
         Student::onlyTrashed()->findOrFail($id)->restore();
 
-        return redirect()->route('students.trash.show')->with('success', 'Student restored successfully');
+        return redirect()->route('students.trash.index')->with('success', 'Student restored successfully');
     }
 }

@@ -16,6 +16,8 @@ class StudentFeeController
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $status = $request->input('status');
+        $feesMonth = $request->input('fees_of_month');
 
         // sorting inputs
         $sort = $request->get('sort', 'id');
@@ -42,6 +44,10 @@ class StudentFeeController
             $sort = 'id';
         }
 
+        if (! in_array($direction, ['asc', 'desc'])) {
+            $direction = 'desc';
+        }
+
         $fees = StudentFee::with('student')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -56,11 +62,23 @@ class StudentFeeController
 
                 });
             })
+            ->when($status, function ($query) use ($status) {
+                $query->where('status', $status);
+            })
+            ->when($feesMonth, function ($query) use ($feesMonth) {
+                $query->where('fees_of_month', $feesMonth);
+            })
             ->orderBy($sort, $direction)
             ->paginate(8)
             ->withQueryString();
 
-        return view('Admin.pages.fees', compact('fees', 'search', 'sort', 'direction'));
+        $feeMonths = StudentFee::whereNotNull('fees_of_month')
+            ->where('fees_of_month', '!=', '')
+            ->distinct()
+            ->orderBy('fees_of_month')
+            ->pluck('fees_of_month');
+
+        return view('admin.fees.index', compact('fees', 'search', 'sort', 'direction', 'status', 'feesMonth', 'feeMonths'));
     }
 
     /**
@@ -93,7 +111,7 @@ class StudentFeeController
 
         $totalOutstanding = $totalUnpaidAmount - $totalUnpaidDiscount;
 
-        return view('Admin.pages.create.createfees', compact(
+        return view('admin.fees.create', compact(
             'student',
             'fees',
             'totalFees',
@@ -110,7 +128,7 @@ class StudentFeeController
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
             'fees_group' => 'required|string',
             'fees_type' => 'required|string',
@@ -123,7 +141,7 @@ class StudentFeeController
             'status' => 'required|in:paid,unpaid,partial',
         ]);
 
-        StudentFee::create($request->all());
+        StudentFee::create($validated);
 
         return redirect()->back()->with('success', 'Fee added successfully');
     }
@@ -139,7 +157,7 @@ class StudentFeeController
             $students = Student::where('class_id', $request->class_id)->get();
         }
 
-        return view('Admin.pages.create.createbulkfees', compact('classes', 'sections', 'students'));
+        return view('admin.fees.bulk.create', compact('classes', 'sections', 'students'));
     }
 
     public function bulkFeeStore(Request $request)
@@ -197,7 +215,7 @@ public function edit($id)
     // Pass the student related to this fee
     $student = $fee->student;
 
-    return view('Admin.pages.update.editfees', compact('fee', 'student'));
+    return view('admin.fees.edit', compact('fee', 'student'));
 }
 
     /**
@@ -205,7 +223,7 @@ public function edit($id)
      */
     public function update(Request $request, $id)
     {
-        $request->validate([
+        $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
             'fees_group' => 'required|string',
             'fees_type' => 'required|string',
@@ -219,9 +237,9 @@ public function edit($id)
         ]);
 
         $fee = StudentFee::findOrFail($id);
-        $fee->update($request->all());
+        $fee->update($validated);
 
-        return redirect()->route('fees.show')
+        return redirect()->route('fees.index')
             ->with('success', 'Fee updated successfully');
     }
 
@@ -250,7 +268,7 @@ public function showtrashfees()
         ->orderBy('id', 'desc')
         ->paginate(10);
 
-    return view('Admin.pages.trash.fees', compact('fees'));
+    return view('admin.fees.trash.index', compact('fees'));
 }
 
     public function restore($id)
