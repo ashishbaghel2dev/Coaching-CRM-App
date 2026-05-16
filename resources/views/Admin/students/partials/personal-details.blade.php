@@ -20,6 +20,20 @@
         <div class="admission-card">
             <h5>Status</h5>
             <p>{{ $student->status }}</p> </div>
+        <div class="admission-card">
+            <h5>Student Type</h5>
+            <p>{{ ucfirst($student->program_type ?? 'coaching') }}</p>
+        </div>
+        @if(($student->program_type ?? 'coaching') === 'computer')
+            <div class="admission-card">
+                <h5>Course</h5>
+                <p>{{ $student->course_name ?? '-' }}</p>
+            </div>
+            <div class="admission-card">
+                <h5>Duration</h5>
+                <p>{{ $student->course_duration ?? '-' }}</p>
+            </div>
+        @endif
     </div>
 </section>
   <section class="personal-deatils">

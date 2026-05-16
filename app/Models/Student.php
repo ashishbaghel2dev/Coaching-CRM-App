@@ -17,10 +17,10 @@ class Student extends Model
         'student_id',
         'admission_date',
         'status',
+        'program_type',
         'first_name',
         'last_name',
         'class_id',
-        'section_id',
         'gender',
         'date_of_birth',
         'religion',
@@ -33,6 +33,8 @@ class Student extends Model
         'mother_number',
         'address',
         'school_name',
+        'course_name',
+        'course_duration',
         'notes',
         'username',
         'password',
@@ -61,11 +63,6 @@ class Student extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function section()
-    {
-        return $this->belongsTo(Section::class, 'section_id'); // ✅ make explicit
     }
 
     public function fees()
@@ -104,6 +101,12 @@ class Student extends Model
 public function timetables()
 {
     return $this->belongsToMany(Timetable::class, 'student_timetable');
+}
+
+public function assignedTeachers()
+{
+    return $this->belongsToMany(Teacher::class, 'teacher_student_access', 'student_id', 'teacher_id')
+        ->withTimestamps();
 }
 
 }

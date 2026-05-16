@@ -11,6 +11,13 @@
                 <input type="text" name="employee_code" class="form-control" value="{{ old('employee_code', $teacher->employee_code ?? '') }}" required>
             </div>
             <div class="col-md-4">
+                <label class="form-label">Teacher Type</label>
+                <select name="teacher_type" class="form-select" id="teacher_type" required>
+                    <option value="coaching" {{ old('teacher_type', $teacher->teacher_type ?? 'coaching') == 'coaching' ? 'selected' : '' }}>Coaching Teacher</option>
+                    <option value="computer" {{ old('teacher_type', $teacher->teacher_type ?? 'coaching') == 'computer' ? 'selected' : '' }}>Computer Teacher</option>
+                </select>
+            </div>
+            <div class="col-md-4">
                 <label class="form-label">Name</label>
                 <input type="text" name="name" class="form-control" value="{{ old('name', $teacher->name ?? '') }}" required>
             </div>
@@ -29,6 +36,38 @@
             <div class="col-md-4">
                 <label class="form-label">Phone</label>
                 <input type="text" name="phone" class="form-control" value="{{ old('phone', $teacher->phone ?? '') }}">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+        <h5 class="mb-3">Student Access Scope</h5>
+        <div class="row g-3">
+            <div class="col-md-6 teacher-access-box" data-access-type="coaching">
+                <label class="form-label">Coaching Class Access</label>
+                @php($selectedClasses = old('class_ids', $teacher ? $teacher->classes->pluck('id')->all() : []))
+                <select name="class_ids[]" class="form-select" multiple size="7">
+                    @foreach($classes ?? [] as $class)
+                        <option value="{{ $class->id }}" {{ in_array($class->id, $selectedClasses) ? 'selected' : '' }}>
+                            {{ $class->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <small class="text-muted">Coaching teacher will see only students from selected classes.</small>
+            </div>
+            <div class="col-md-6 teacher-access-box" data-access-type="computer">
+                <label class="form-label">Computer Student Access</label>
+                @php($selectedStudents = old('student_ids', $teacher ? $teacher->assignedStudents->pluck('id')->all() : []))
+                <select name="student_ids[]" class="form-select" multiple size="7">
+                    @foreach($computerStudents ?? [] as $student)
+                        <option value="{{ $student->id }}" {{ in_array($student->id, $selectedStudents) ? 'selected' : '' }}>
+                            {{ $student->first_name }} {{ $student->last_name }} - {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                <small class="text-muted">Computer teacher will see only individually assigned students.</small>
             </div>
         </div>
     </div>
@@ -131,3 +170,20 @@
     <a href="{{ route('teachers.index') }}" class="btn btn-outline-secondary">Cancel</a>
     <button class="fee-btn">{{ $isEdit ? 'Update Teacher' : 'Create Teacher' }}</button>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const typeSelect = document.getElementById('teacher_type');
+    const boxes = document.querySelectorAll('.teacher-access-box');
+
+    function syncAccessBoxes() {
+        boxes.forEach(function (box) {
+            const isActive = box.dataset.accessType === typeSelect.value;
+            box.style.opacity = isActive ? '1' : '0.45';
+        });
+    }
+
+    typeSelect.addEventListener('change', syncAccessBoxes);
+    syncAccessBoxes();
+});
+</script>

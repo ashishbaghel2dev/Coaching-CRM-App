@@ -14,7 +14,7 @@ class StudentPortalController extends Controller
 {
     private function currentStudent(): Student
     {
-        $student = Student::with(['class', 'section'])
+        $student = Student::with('class')
             ->where('user_id', Auth::user()->id)
             ->orWhere('username', Auth::user()->username)
             ->first();

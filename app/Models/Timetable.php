@@ -8,6 +8,7 @@ class Timetable extends Model
 {
     protected $fillable = [
         'subject',
+        'teacher_id',
         'day',
         'time_slot_id'
     ];
@@ -22,5 +23,10 @@ class Timetable extends Model
     public function timeSlot()
     {
         return $this->belongsTo(TimeSlot::class);
+    }
+
+    public function teacher()
+    {
+        return $this->belongsTo(Teacher::class);
     }
 }

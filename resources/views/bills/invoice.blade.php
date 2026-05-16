@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Youth Computer Classes - Fee Receipt</title>
+    <title>{{ $invoice['business_name'] ?? 'YOUTH COACHING CENTER' }} - Fee Receipt</title>
     <style>
         @page {
             margin: 1.0cm;
@@ -197,7 +197,7 @@
         <div class="logo-section">
             <img src="https://youthgroup.in/logo.jpeg" alt="Youth Group Logo" class="logo">
             <div class="contact-info">
-                 <div class="title-main">YOUTH COMPUTER CLASSES</div>
+                 <div class="title-main">{{ $invoice['business_name'] ?? 'YOUTH COACHING CENTER' }}</div>
                 Ashram Road, Chotpur Colony, Chhajarshi, Sector-63, Noida<br>
                 Email: Sumitkumarss16@gmail.com<br>
                 Ph: 9873580772
@@ -220,9 +220,15 @@
      <p>     {{ $invoice['student_name'] }}</p>
         </div>
         <div class="info-item">
-            <span class="info-label">CLASS</span>
+            <span class="info-label">{{ ($invoice['program_type'] ?? 'coaching') === 'computer' ? 'COURSE' : 'CLASS' }}</span>
   <p>     {{ $invoice['class'] }}</p>
         </div>
+        @if(($invoice['program_type'] ?? 'coaching') === 'computer')
+        <div class="info-item">
+            <span class="info-label">COURSE DURATION</span>
+            <p>{{ $invoice['course_duration'] ?? '-' }}</p>
+        </div>
+        @endif
         <div class="info-item">
             <span class="info-label">GUARDIAN'S NAME</span>
       <p>     {{ $invoice['fathername'] }}</p>

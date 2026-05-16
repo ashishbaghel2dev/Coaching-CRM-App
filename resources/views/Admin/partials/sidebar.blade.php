@@ -33,8 +33,25 @@
             </button>
 
             <ul class="submenu">
-                <li><a href="{{ route('students.index') }}">All Students</a></li>
+                <li><a href="{{ route('students.index', ['program_type' => 'coaching']) }}">Coaching Students</a></li>
                 <li><a href="{{ route('students.create') }}">Add New Students</a></li>
+            </ul>
+        </li>
+
+        <li class="accordion-item">
+            <button class="accordion-header">
+                <i class="fa-solid fa-computer"></i>
+                <span>Computer Classes</span>
+                <i class="fa-solid fa-chevron-down arrow"></i>
+            </button>
+
+            <ul class="submenu">
+                <li><a href="{{ route('students.index', ['program_type' => 'computer']) }}">Computer Students</a></li>
+                <li><a href="{{ route('attendance.computer.index') }}">Computer Attendance</a></li>
+                <li><a href="{{ route('attendance.computer.create') }}">Add Computer Attendance</a></li>
+                <li><a href="{{ route('fees.index', ['program_type' => 'computer']) }}">Computer Fees</a></li>
+                <li><a href="{{ route('fees.bulk.form', ['program_type' => 'computer']) }}">Computer Bulk Fees</a></li>
+                <li><a href="{{ route('invoices.students', ['program_type' => 'computer']) }}">Computer Bills</a></li>
             </ul>
         </li>
 
@@ -61,9 +78,9 @@
             </button>
 
             <ul class="submenu">
-                <li><a href="{{ route('fees.index') }}">All Student Fees</a></li>
-                <li><a href="{{ route('fees.bulk.form') }}">Generate Bulk Fees</a></li>
-                <li><a href="{{ route('invoices.students') }}">Generate Bulk Invoices</a></li>
+                <li><a href="{{ route('fees.index', ['program_type' => 'coaching']) }}">Coaching Fees</a></li>
+                <li><a href="{{ route('fees.bulk.form', ['program_type' => 'coaching']) }}">Generate Bulk Fees</a></li>
+                <li><a href="{{ route('invoices.students', ['program_type' => 'coaching']) }}">Coaching Invoices</a></li>
 
                 
             </ul>
@@ -76,7 +93,8 @@
             </button>
 
             <ul class="submenu">
-                <li><a href="{{ route('attendance.index') }}">Attendance</a></li>
+                <li><a href="{{ route('attendance.index') }}">Attendance Report</a></li>
+                <li><a href="{{ route('attendance.create') }}">Add Attendance</a></li>
                 <li><a href="{{ route('timetables.create') }}">Create Timetable</a></li>
                 <li><a href="{{ route('time-slots.create') }}">Create Time Slot</a></li>
             </ul>

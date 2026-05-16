@@ -10,31 +10,33 @@
             <div class="part-box">
 
                 <div class="part-head">
-                  Bulk Collect Fees
+                  {{ ($programType ?? 'coaching') == 'computer' ? 'Computer Bulk Collect Fees' : 'Bulk Collect Fees' }}
                 </div>
 
             </div>
             <div class="part-box">
                 <form method="GET" action="{{ route('fees.bulk.form') }}">
+                    <input type="hidden" name="program_type" value="{{ $programType ?? 'coaching' }}">
                     <div class="row mb-3">
 
-                        <!-- Class -->
-                        <div class="col-md-4">
-                            <select name="class_id" class="form-control" required>
-                                <option value="">Select Class</option>
-                                @foreach($classes as $class)
-                                <option value="{{ $class->id }}" {{ request('class_id')==$class->id ? 'selected' : ''
-                                    }}>
-                                    {{ $class->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @if(($programType ?? 'coaching') !== 'computer')
+                            <div class="col-md-4">
+                                <select name="class_id" class="form-control" required>
+                                    <option value="">Select Class</option>
+                                    @foreach($classes as $class)
+                                    <option value="{{ $class->id }}" {{ request('class_id')==$class->id ? 'selected' : ''
+                                        }}>
+                                        {{ $class->name }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
 
 
 
                         <div class="col-md-4">
-                            <button class="btn btn-primary">Filter Students</button>
+                            <button class="btn btn-primary">{{ ($programType ?? 'coaching') == 'computer' ? 'Load Computer Students' : 'Filter Students' }}</button>
                         </div>
                     </div>
                 </form>
@@ -55,7 +57,7 @@
 
                                         <h6 class="student-name text-danger">
                                             Select All</h6>
-                                        <p class="student-meta">Select All Student for Particular Class</p>
+                                        <p class="student-meta">{{ ($programType ?? 'coaching') == 'computer' ? 'Select all computer students' : 'Select all students for particular class' }}</p>
                                     </div>
                                 </div>
 
@@ -71,7 +73,7 @@
                                             </h6>
 
                                             <p class="student-meta">
-                                             <strong>  Father's Name :</strong> {{ $student->father_name }}
+                                             <strong>{{ $student->program_type == 'computer' ? 'Course' : "Father's Name" }} :</strong> {{ $student->program_type == 'computer' ? (($student->course_name ?? '-').($student->course_duration ? ' | '.$student->course_duration : '')) : $student->father_name }}
                                                 <span class="divider">|</span>
                                                 {{ $student->contact_number }}
                                             </p>

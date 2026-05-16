@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\ClassModel;
-use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentFee;
 use Illuminate\Http\Request;
@@ -18,6 +17,7 @@ class StudentFeeController
         $search = $request->input('search');
         $status = $request->input('status');
         $feesMonth = $request->input('fees_of_month');
+        $programType = $request->get('program_type');
 
         // sorting inputs
         $sort = $request->get('sort', 'id');
@@ -68,6 +68,9 @@ class StudentFeeController
             ->when($feesMonth, function ($query) use ($feesMonth) {
                 $query->where('fees_of_month', $feesMonth);
             })
+            ->when(in_array($programType, ['coaching', 'computer']), function ($query) use ($programType) {
+                $query->whereHas('student', fn ($studentQuery) => $studentQuery->where('program_type', $programType));
+            })
             ->orderBy($sort, $direction)
             ->paginate(8)
             ->withQueryString();
@@ -78,7 +81,7 @@ class StudentFeeController
             ->orderBy('fees_of_month')
             ->pluck('fees_of_month');
 
-        return view('admin.fees.index', compact('fees', 'search', 'sort', 'direction', 'status', 'feesMonth', 'feeMonths'));
+        return view('admin.fees.index', compact('fees', 'search', 'sort', 'direction', 'status', 'feesMonth', 'feeMonths', 'programType'));
     }
 
     /**
@@ -149,15 +152,22 @@ class StudentFeeController
     public function showBulkForm(Request $request)
     {
         $classes = ClassModel::all();
-        $sections = Section::all();
+        $programType = $request->get('program_type', 'coaching');
 
         $students = [];
 
-        if ($request->class_id) {
-            $students = Student::where('class_id', $request->class_id)->get();
+        if ($programType === 'computer') {
+            $students = Student::where('program_type', 'computer')
+                ->orderBy('first_name')
+                ->get();
+        } elseif ($request->class_id) {
+            $students = Student::where('class_id', $request->class_id)
+                ->where('program_type', $programType)
+                ->orderBy('first_name')
+                ->get();
         }
 
-        return view('admin.fees.bulk.create', compact('classes', 'sections', 'students'));
+        return view('admin.fees.bulk.create', compact('classes', 'students', 'programType'));
     }
 
     public function bulkFeeStore(Request $request)

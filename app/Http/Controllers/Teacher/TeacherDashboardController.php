@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\ClassModel;
+use App\Models\AppNotification;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\Teacher;
+use App\Models\Timetable;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,29 +18,81 @@ class TeacherDashboardController extends Controller
 {
     private function currentTeacher(): Teacher
     {
-        $teacher = Teacher::where('user_id', Auth::user()->id)->first();
+        $teacher = Teacher::with(['classes', 'assignedStudents'])->where('user_id', Auth::user()->id)->first();
 
         abort_if(! $teacher || ! $teacher->is_active, 403, 'Teacher profile is not active or not linked with this login account.');
 
         return $teacher;
     }
 
+    private function accessibleStudentsQuery(Teacher $teacher)
+    {
+        $query = Student::query();
+
+        if ($teacher->teacher_type === 'computer') {
+            return $query
+                ->where('program_type', 'computer')
+                ->whereHas('assignedTeachers', fn ($teacherQuery) => $teacherQuery->where('teachers.id', $teacher->id));
+        }
+
+        $classIds = $teacher->classes->pluck('id')->all();
+
+        return $query
+            ->where('program_type', 'coaching')
+            ->whereIn('class_id', $classIds ?: [0]);
+    }
+
     public function dashboard()
     {
         $teacher = $this->currentTeacher();
-        $totalStudents = Student::count();
-        $activeStudents = Student::where('status', 'active')->count();
-        $todayAttendance = Attendance::whereDate('date', now()->toDateString())->count();
-        $pendingFees = $teacher->can_view_pending_fees ? StudentFee::where('status', 'unpaid')->sum('amount') : 0;
+        $totalStudents = (clone $this->accessibleStudentsQuery($teacher))->count();
+        $activeStudents = (clone $this->accessibleStudentsQuery($teacher))->where('status', 'active')->count();
+        $todayAttendance = Attendance::whereDate('date', now()->toDateString())
+            ->whereIn('student_id', (clone $this->accessibleStudentsQuery($teacher))->select('id'))
+            ->count();
+        $pendingFees = $teacher->can_view_pending_fees
+            ? StudentFee::where('status', 'unpaid')
+                ->whereIn('student_id', (clone $this->accessibleStudentsQuery($teacher))->select('id'))
+                ->sum('amount')
+            : 0;
         $pendingFeeStudents = $teacher->can_view_pending_fees
-            ? Student::whereHas('fees', fn ($query) => $query->where('status', 'unpaid'))->count()
+            ? (clone $this->accessibleStudentsQuery($teacher))->whereHas('fees', fn ($query) => $query->where('status', 'unpaid'))->count()
             : 0;
 
-        $recentStudentsQuery = Student::with(['class', 'section'])->latest()->limit(6);
+        $recentStudentsQuery = $this->accessibleStudentsQuery($teacher)->with('class')->latest()->limit(6);
         if ($teacher->can_view_pending_fees) {
             $recentStudentsQuery->withSum(['fees as pending_fees_sum' => fn ($query) => $query->where('status', 'unpaid')], 'amount');
         }
         $recentStudents = $recentStudentsQuery->get();
+        $pendingAttendanceToday = max(0, $totalStudents - $todayAttendance);
+        $notifications = collect();
+
+        if ($pendingAttendanceToday > 0 && $teacher->can_mark_attendance) {
+            $notifications->push([
+                'type' => 'warning',
+                'title' => 'Today attendance pending',
+                'message' => 'You have '.$pendingAttendanceToday.' assigned students pending for today attendance. Please complete it.',
+                'action_url' => route('teacher.attendance.mark'),
+                'created_at' => now(),
+            ]);
+        }
+
+        $notifications = $notifications->merge(
+            AppNotification::where(function ($query) use ($teacher) {
+                    $query->where('user_id', $teacher->user_id)
+                        ->orWhere('role', 'teacher');
+                })
+                ->latest()
+                ->limit(6)
+                ->get()
+                ->map(fn ($notification) => [
+                    'type' => $notification->type,
+                    'title' => $notification->title,
+                    'message' => $notification->message,
+                    'action_url' => $notification->action_url,
+                    'created_at' => $notification->created_at,
+                ])
+        )->take(8);
 
         return view('teacher.dashboard.index', compact(
             'teacher',
@@ -46,14 +101,16 @@ class TeacherDashboardController extends Controller
             'todayAttendance',
             'pendingFees',
             'pendingFeeStudents',
-            'recentStudents'
+            'recentStudents',
+            'notifications'
         ));
     }
 
     public function students(Request $request)
     {
         $teacher = $this->currentTeacher();
-        $studentsQuery = Student::with(['class', 'section'])
+        $studentsQuery = $this->accessibleStudentsQuery($teacher)
+            ->with('class')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
                     $q->where('first_name', 'like', '%'.$request->search.'%')
@@ -62,7 +119,7 @@ class TeacherDashboardController extends Controller
                         ->orWhere('student_id', 'like', '%'.$request->search.'%');
                 });
             })
-            ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+            ->when($teacher->teacher_type === 'coaching' && $request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status));
 
         if ($teacher->can_view_pending_fees) {
@@ -78,9 +135,33 @@ class TeacherDashboardController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $classes = ClassModel::all();
+        $classes = $teacher->teacher_type === 'coaching' ? $teacher->classes : collect();
 
         return view('teacher.students.index', compact('teacher', 'students', 'classes'));
+    }
+
+    public function timetable(Request $request)
+    {
+        $teacher = $this->currentTeacher();
+        $selectedDate = $request->filled('date') ? Carbon::parse($request->date) : now();
+        $selectedDay = $request->boolean('show_all') ? null : $selectedDate->format('l');
+
+        $timetables = Timetable::with(['timeSlot', 'students.class'])
+            ->where('teacher_id', $teacher->id)
+            ->when($selectedDay, fn ($query) => $query->where('day', $selectedDay))
+            ->when($request->filled('time_slot_id'), fn ($query) => $query->where('time_slot_id', $request->time_slot_id))
+            ->orderBy('day')
+            ->orderBy(
+                \App\Models\TimeSlot::select('start_time')
+                    ->whereColumn('time_slots.id', 'timetables.time_slot_id')
+                    ->limit(1)
+            )
+            ->get();
+
+        $timeSlots = \App\Models\TimeSlot::orderBy('start_time')->get();
+        $showAll = $request->boolean('show_all');
+
+        return view('teacher.timetable.index', compact('teacher', 'timetables', 'timeSlots', 'selectedDate', 'selectedDay', 'showAll'));
     }
 
     public function attendance(Request $request)
@@ -88,8 +169,49 @@ class TeacherDashboardController extends Controller
         $teacher = $this->currentTeacher();
         abort_if(! $teacher->can_view_attendance, 403, 'You do not have attendance access.');
 
-        $students = Student::with(['class', 'section'])
-            ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+        $accessibleStudentIds = (clone $this->accessibleStudentsQuery($teacher))->pluck('id');
+
+        $attendances = Attendance::with('student.class')
+            ->whereIn('student_id', $accessibleStudentIds)
+            ->when($request->filled('date'), fn ($query) => $query->whereDate('date', $request->date))
+            ->when($request->filled('month'), function ($query) use ($request) {
+                $month = Carbon::parse($request->month.'-01');
+                $query->whereYear('date', $month->year)->whereMonth('date', $month->month);
+            })
+            ->when($teacher->teacher_type === 'coaching' && $request->filled('class_id'), function ($query) use ($request) {
+                $query->whereHas('student', fn ($studentQuery) => $studentQuery->where('class_id', $request->class_id));
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status))
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $query->whereHas('student', function ($studentQuery) use ($request) {
+                    $studentQuery->where('first_name', 'like', '%'.$request->search.'%')
+                        ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                        ->orWhere('admission_number', 'like', '%'.$request->search.'%');
+                });
+            })
+            ->latest('date')
+            ->paginate(20)
+            ->withQueryString();
+
+        $classes = $teacher->teacher_type === 'coaching' ? $teacher->classes : collect();
+
+        return view('teacher.attendance.index', compact('teacher', 'attendances', 'classes'));
+    }
+
+    public function markAttendance(Request $request)
+    {
+        $teacher = $this->currentTeacher();
+        abort_if(! $teacher->can_view_attendance, 403, 'You do not have attendance access.');
+
+        $date = $request->get('date', now()->toDateString());
+        $students = collect();
+        $attendanceRecords = collect();
+
+        $students = $this->accessibleStudentsQuery($teacher)
+            ->with('class')
+            ->when($teacher->teacher_type === 'coaching' && $request->filled('class_id'), function ($query) use ($request) {
+                $query->where('class_id', $request->class_id);
+            })
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
                     $q->where('first_name', 'like', '%'.$request->search.'%')
@@ -100,9 +222,13 @@ class TeacherDashboardController extends Controller
             ->orderBy('first_name')
             ->get();
 
-        $classes = ClassModel::all();
+        $attendanceRecords = Attendance::whereDate('date', $date)
+            ->whereIn('student_id', $students->pluck('id'))
+            ->pluck('status', 'student_id');
 
-        return view('teacher.attendance.index', compact('teacher', 'students', 'classes'));
+        $classes = $teacher->teacher_type === 'coaching' ? $teacher->classes : collect();
+
+        return view('teacher.attendance.mark', compact('teacher', 'students', 'classes', 'date', 'attendanceRecords'));
     }
 
     public function storeAttendance(Request $request)
@@ -112,9 +238,19 @@ class TeacherDashboardController extends Controller
 
         $request->validate([
             'date' => 'required|date',
+            'class_id' => 'nullable|exists:classes,id',
             'attendance' => 'required|array',
             'attendance.*' => 'in:p,a,l',
         ]);
+
+        $allowedStudentIds = (clone $this->accessibleStudentsQuery($teacher))
+            ->when($teacher->teacher_type === 'coaching' && $request->filled('class_id'), function ($query) use ($request) {
+                $query->where('class_id', $request->class_id);
+            })
+            ->pluck('id')
+            ->all();
+        $submittedStudentIds = array_map('intval', array_keys($request->attendance));
+        abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'You can mark attendance only for assigned students.');
 
         foreach ($request->attendance as $studentId => $status) {
             Attendance::updateOrCreate(
@@ -123,6 +259,22 @@ class TeacherDashboardController extends Controller
             );
         }
 
-        return back()->with('success', 'Attendance saved successfully');
+        User::where('role', 'admin')->get()->each(function ($admin) use ($teacher, $request) {
+            AppNotification::create([
+                'user_id' => $admin->id,
+                'role' => 'admin',
+                'type' => 'attendance',
+                'title' => 'Teacher attendance updated',
+                'message' => $teacher->name.' saved attendance for '.Carbon::parse($request->date)->format('d M Y').'.',
+                'action_url' => route('attendance.index', ['date' => $request->date]),
+            ]);
+        });
+
+        return redirect()
+            ->route('teacher.attendance.mark', [
+                'date' => $request->date,
+                'class_id' => $request->class_id,
+            ])
+            ->with('success', 'Attendance saved successfully');
     }
 }

@@ -59,7 +59,13 @@
                                     <strong>{{ $student->first_name }} {{ $student->last_name }}</strong>
                                     <div class="text-muted small">{{ $student->admission_number }}</div>
                                 </td>
-                                <td>{{ $student->class->name ?? '-' }} {{ $student->section->name ?? '' }}</td>
+                                <td>
+                                    @if(($student->program_type ?? 'coaching') === 'computer')
+                                        {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                    @else
+                                        {{ $student->class->name ?? '-' }}
+                                    @endif
+                                </td>
                                 <td>
                                     {{ $student->user->username ?? $student->username }}
                                     <div class="text-muted small">

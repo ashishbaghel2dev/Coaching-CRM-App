@@ -2,7 +2,7 @@
 
 @section('title', 'Student Dashboard')
 @section('page_title', 'Dashboard')
-@section('page_subtitle', $student->full_name.' | '.$student->class->name.' '.$student->section->name)
+@section('page_subtitle', $student->full_name.' | '.(($student->program_type ?? 'coaching') === 'computer' ? (($student->course_name ?? 'Computer Course').($student->course_duration ? ' | '.$student->course_duration : '')) : ($student->class->name ?? '-')))
 
 @section('content')
 @php

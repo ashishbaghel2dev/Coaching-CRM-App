@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use Spatie\LaravelPdf\Facades\Pdf;
 use Spatie\Browsershot\Browsershot;
 use App\Models\ClassModel;
-use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\StudentBill;
@@ -39,11 +38,6 @@ public function downloadBill($id)
 {
     $invoice = $this->getInvoiceData($id);
 
-    // Mark fees as paid after download
-    StudentFee::where('student_id', $id)
-        ->where('status', 'unpaid')
-        ->update(['status' => 'paid']);
-
     return Pdf::view('bills.invoice', [
         'invoice' => $invoice
     ])
@@ -55,8 +49,12 @@ public function downloadBill($id)
 public function studentInvoiceList(Request $request)
 {
     $classes = ClassModel::all();
+    $programType = $request->get('program_type');
 
     $students = Student::with('class')
+        ->when(in_array($programType, ['coaching', 'computer']), function ($query) use ($programType) {
+            $query->where('program_type', $programType);
+        })
         ->when($request->class_id, function ($query) use ($request) {
             $query->where('class_id', $request->class_id);
         })
@@ -72,7 +70,7 @@ public function studentInvoiceList(Request $request)
         })
         ->get();
 
-    return view('admin.invoices.student-list', compact('students', 'classes'));
+    return view('admin.invoices.student-list', compact('students', 'classes', 'programType'));
 }
 
 public function previewMultiple()
@@ -246,8 +244,11 @@ private function getInvoiceData($id, $saveInvoice = false)
 
     return [
         'invoice_no'     => $billNumber,
+        'business_name'   => $student->program_type === 'computer' ? 'YOUTH COMPUTER CLASSES' : 'YOUTH COACHING CENTER',
+        'program_type'    => $student->program_type,
         'student_name'   => $student->first_name . " " . $student->last_name,
-        'class'          => $student->class->name,
+        'class'          => $student->program_type === 'computer' ? ($student->course_name ?? '-') : ($student->class->name ?? '-'),
+        'course_duration'=> $student->course_duration,
         'fathername'     => $student->father_name,
         'contact'        => $student->contact_number,
         'fees'           => $feesArray,

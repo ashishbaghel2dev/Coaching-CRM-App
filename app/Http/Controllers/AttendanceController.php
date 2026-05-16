@@ -6,29 +6,196 @@ use Illuminate\Http\Request;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\Attendance;
+use App\Models\TimeSlot;
+use Carbon\Carbon;
 
 class AttendanceController 
 {
-    // Show Attendance Page
     public function index(Request $request)
     {
-        $students = Student::with(['class', 'section'])
-            ->when($request->filled('class_id'), function ($query) use ($request) {
-                $query->where('class_id', $request->class_id);
+        $attendances = Attendance::with('student.class')
+            ->when($request->filled('date'), fn ($query) => $query->whereDate('date', $request->date))
+            ->when($request->filled('month'), function ($query) use ($request) {
+                $month = Carbon::parse($request->month.'-01');
+                $query->whereYear('date', $month->year)->whereMonth('date', $month->month);
             })
+            ->when($request->filled('class_id'), function ($query) use ($request) {
+                $query->whereHas('student', fn ($studentQuery) => $studentQuery->where('class_id', $request->class_id));
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status))
             ->when($request->filled('search'), function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('first_name', 'like', '%'.$request->search.'%')
+                $query->whereHas('student', function ($studentQuery) use ($request) {
+                    $studentQuery->where('first_name', 'like', '%'.$request->search.'%')
                         ->orWhere('last_name', 'like', '%'.$request->search.'%')
                         ->orWhere('admission_number', 'like', '%'.$request->search.'%');
                 });
             })
-            ->orderBy('first_name')
-            ->get();
+            ->latest('date')
+            ->paginate(20)
+            ->withQueryString();
 
         $classes = ClassModel::all();
+        return view('admin.attendance.index', compact('attendances', 'classes'));
+    }
 
-        return view('admin.attendance.index', compact('students', 'classes'));
+    public function create(Request $request)
+    {
+        $date = $request->get('date', now()->toDateString());
+        $students = collect();
+        $attendanceRecords = collect();
+        $selectedDay = Carbon::parse($date)->format('l');
+
+        if ($request->filled('class_id') || $request->filled('time_slot_id')) {
+            $students = Student::with('class')
+                ->where('program_type', 'coaching')
+                ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+                ->when($request->filled('time_slot_id'), function ($query) use ($request, $selectedDay) {
+                    $query->whereHas('timetables', function ($timetableQuery) use ($request, $selectedDay) {
+                        $timetableQuery->where('time_slot_id', $request->time_slot_id)
+                            ->where('day', $selectedDay);
+                    });
+                })
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $query->where(function ($q) use ($request) {
+                        $q->where('first_name', 'like', '%'.$request->search.'%')
+                            ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                            ->orWhere('admission_number', 'like', '%'.$request->search.'%');
+                    });
+                })
+                ->orderBy('first_name')
+                ->get();
+
+            $attendanceRecords = Attendance::whereDate('date', $date)
+                ->whereIn('student_id', $students->pluck('id'))
+                ->pluck('status', 'student_id');
+        }
+
+        $classes = ClassModel::all();
+        $timeSlots = TimeSlot::orderBy('start_time')->get();
+
+        return view('admin.attendance.mark', compact('students', 'classes', 'timeSlots', 'date', 'attendanceRecords'));
+    }
+
+    public function computerIndex(Request $request)
+    {
+        $attendances = Attendance::with('student')
+            ->whereHas('student', fn ($studentQuery) => $studentQuery->where('program_type', 'computer'))
+            ->when($request->filled('date'), fn ($query) => $query->whereDate('date', $request->date))
+            ->when($request->filled('month'), function ($query) use ($request) {
+                $month = Carbon::parse($request->month.'-01');
+                $query->whereYear('date', $month->year)->whereMonth('date', $month->month);
+            })
+            ->when($request->filled('course_name'), function ($query) use ($request) {
+                $query->whereHas('student', fn ($studentQuery) => $studentQuery->where('course_name', $request->course_name));
+            })
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status))
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $query->whereHas('student', function ($studentQuery) use ($request) {
+                    $studentQuery->where('first_name', 'like', '%'.$request->search.'%')
+                        ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                        ->orWhere('admission_number', 'like', '%'.$request->search.'%')
+                        ->orWhere('course_name', 'like', '%'.$request->search.'%');
+                });
+            })
+            ->latest('date')
+            ->paginate(20)
+            ->withQueryString();
+
+        $courses = Student::where('program_type', 'computer')
+            ->whereNotNull('course_name')
+            ->select('course_name')
+            ->distinct()
+            ->orderBy('course_name')
+            ->pluck('course_name');
+
+        return view('admin.attendance.computer-index', compact('attendances', 'courses'));
+    }
+
+    public function computerCreate(Request $request)
+    {
+        $date = $request->get('date', now()->toDateString());
+        $students = collect();
+        $attendanceRecords = collect();
+        $selectedDay = Carbon::parse($date)->format('l');
+
+        if ($request->filled('course_name') || $request->filled('time_slot_id')) {
+            $students = Student::query()
+                ->where('program_type', 'computer')
+                ->when($request->filled('course_name'), fn ($query) => $query->where('course_name', $request->course_name))
+                ->when($request->filled('time_slot_id'), function ($query) use ($request, $selectedDay) {
+                    $query->whereHas('timetables', function ($timetableQuery) use ($request, $selectedDay) {
+                        $timetableQuery->where('time_slot_id', $request->time_slot_id)
+                            ->where('day', $selectedDay);
+                    });
+                })
+                ->when($request->filled('search'), function ($query) use ($request) {
+                    $query->where(function ($q) use ($request) {
+                        $q->where('first_name', 'like', '%'.$request->search.'%')
+                            ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                            ->orWhere('admission_number', 'like', '%'.$request->search.'%')
+                            ->orWhere('course_name', 'like', '%'.$request->search.'%');
+                    });
+                })
+                ->orderBy('first_name')
+                ->get();
+
+            $attendanceRecords = Attendance::whereDate('date', $date)
+                ->whereIn('student_id', $students->pluck('id'))
+                ->pluck('status', 'student_id');
+        }
+
+        $courses = Student::where('program_type', 'computer')
+            ->whereNotNull('course_name')
+            ->select('course_name')
+            ->distinct()
+            ->orderBy('course_name')
+            ->pluck('course_name');
+        $timeSlots = TimeSlot::orderBy('start_time')->get();
+
+        return view('admin.attendance.computer-mark', compact('students', 'courses', 'timeSlots', 'date', 'attendanceRecords'));
+    }
+
+    public function computerStore(Request $request)
+    {
+        $request->validate([
+            'date' => 'required|date',
+            'course_name' => 'nullable|string',
+            'time_slot_id' => 'nullable|exists:time_slots,id',
+            'attendance' => 'required|array',
+            'attendance.*' => 'in:p,a,l',
+        ]);
+
+        abort_if(! $request->filled('course_name') && ! $request->filled('time_slot_id'), 422, 'Please select course or time slot before saving computer attendance.');
+
+        $selectedDay = Carbon::parse($request->date)->format('l');
+        $allowedStudentIds = Student::where('program_type', 'computer')
+            ->when($request->filled('course_name'), fn ($query) => $query->where('course_name', $request->course_name))
+            ->when($request->filled('time_slot_id'), function ($query) use ($request, $selectedDay) {
+                $query->whereHas('timetables', function ($timetableQuery) use ($request, $selectedDay) {
+                    $timetableQuery->where('time_slot_id', $request->time_slot_id)
+                        ->where('day', $selectedDay);
+                });
+            })
+            ->pluck('id')
+            ->all();
+
+        $submittedStudentIds = array_map('intval', array_keys($request->attendance));
+        abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Computer attendance can be saved only for selected course or time slot students.');
+
+        foreach ($request->attendance as $studentId => $status) {
+            Attendance::updateOrCreate(
+                ['student_id' => $studentId, 'date' => $request->date],
+                ['status' => $status]
+            );
+        }
+
+        return redirect()
+            ->route('attendance.computer.create', [
+                'date' => $request->date,
+                'course_name' => $request->course_name,
+                'time_slot_id' => $request->time_slot_id,
+            ])
+            ->with('success', 'Computer attendance saved successfully');
     }
 
 
@@ -39,8 +206,28 @@ class AttendanceController
     {
         $request->validate([
             'date' => 'required|date',
-            'attendance' => 'required|array'
+            'class_id' => 'nullable|exists:classes,id',
+            'time_slot_id' => 'nullable|exists:time_slots,id',
+            'attendance' => 'required|array',
+            'attendance.*' => 'in:p,a,l',
         ]);
+
+        abort_if(! $request->filled('class_id') && ! $request->filled('time_slot_id'), 422, 'Please select class or time slot before saving attendance.');
+
+        $selectedDay = Carbon::parse($request->date)->format('l');
+        $allowedStudentIds = Student::where('program_type', 'coaching')
+            ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+            ->when($request->filled('time_slot_id'), function ($query) use ($request, $selectedDay) {
+                $query->whereHas('timetables', function ($timetableQuery) use ($request, $selectedDay) {
+                    $timetableQuery->where('time_slot_id', $request->time_slot_id)
+                        ->where('day', $selectedDay);
+                });
+            })
+            ->pluck('id')
+            ->all();
+
+        $submittedStudentIds = array_map('intval', array_keys($request->attendance));
+        abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Attendance can be saved only for selected class or time slot students.');
 
         foreach ($request->attendance as $student_id => $status) {
             Attendance::updateOrCreate(
@@ -54,6 +241,12 @@ class AttendanceController
             );
         }
 
-        return redirect()->back()->with('success', 'Attendance Saved Successfully');
+        return redirect()
+            ->route('attendance.create', [
+                'date' => $request->date,
+                'class_id' => $request->class_id,
+                'time_slot_id' => $request->time_slot_id,
+            ])
+            ->with('success', 'Attendance Saved Successfully');
     }
 }

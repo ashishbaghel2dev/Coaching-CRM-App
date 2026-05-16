@@ -49,7 +49,9 @@ Route::middleware(['student.auth'])->prefix('student')->name('student.')->contro
 Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->controller(TeacherDashboardController::class)->group(function () {
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/students', 'students')->name('students');
+    Route::get('/timetable', 'timetable')->name('timetable');
     Route::get('/attendance', 'attendance')->name('attendance');
+    Route::get('/attendance/mark', 'markAttendance')->name('attendance.mark');
     Route::post('/attendance', 'storeAttendance')->name('attendance.store');
 });
 
@@ -117,7 +119,11 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
 
     Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/mark', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/computer', 'computerIndex')->name('computer.index');
+        Route::get('/computer/mark', 'computerCreate')->name('computer.create');
+        Route::post('/computer', 'computerStore')->name('computer.store');
     });
 
     Route::prefix('timetables')->name('timetables.')->controller(TimetableController::class)->group(function () {

@@ -47,10 +47,6 @@ return new class extends Migration
                   ->constrained('classes')
                   ->cascadeOnDelete();
 
-            $table->foreignId('section_id')
-                  ->constrained('sections')
-                  ->cascadeOnDelete();
-
             $table->string('address')->nullable();
 
             // School Info

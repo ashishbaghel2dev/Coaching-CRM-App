@@ -33,8 +33,13 @@
 
                         <div class="info-item"><span>Roll No</span> <strong>{{ $student->id }}</strong></div>
                         <div class="info-item"><span>Gender</span> <strong>{{ $student->gender }}</strong></div>
-                        <div class="info-item"><span>Class</span> <strong>{{ $student->class->name }}</strong></div>
-                        <div class="info-item"><span>Section</span> <strong>{{ $student->section->name }}</strong></div>
+                        <div class="info-item"><span>Student Type</span> <strong>{{ ucfirst($student->program_type ?? 'coaching') }}</strong></div>
+                        @if(($student->program_type ?? 'coaching') === 'computer')
+                            <div class="info-item"><span>Course</span> <strong>{{ $student->course_name ?? '-' }}</strong></div>
+                            <div class="info-item"><span>Duration</span> <strong>{{ $student->course_duration ?? '-' }}</strong></div>
+                        @else
+                            <div class="info-item"><span>Class</span> <strong>{{ $student->class->name ?? '-' }}</strong></div>
+                        @endif
                         <div class="info-item"><span>Date of Birth</span> <strong>{{
                                 \Carbon\Carbon::parse($student->date_of_birth)->format('d M Y') }}</strong></div>
                         <div class="info-item"><span>Religion</span> <strong>{{ $student->religion }}</strong></div>
@@ -117,7 +122,13 @@
                         <div class="profile-meta">
 
                             <h5 >{{ $student->first_name }} {{ $student->last_name }}</h5>
-                            <p class="adm-number">{{ $student->class->name }} | {{ $student->section->name }}</p>
+                            <p class="adm-number">
+                                @if(($student->program_type ?? 'coaching') === 'computer')
+                                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                @else
+                                    {{ $student->class->name ?? '-' }}
+                                @endif
+                            </p>
                         </div>
                     </div>
 

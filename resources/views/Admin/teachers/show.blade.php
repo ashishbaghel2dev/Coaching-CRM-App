@@ -28,6 +28,7 @@
                 <div class="card-body">
                     <h5>Teacher Information</h5>
                     <hr>
+                    <p><strong>Type:</strong> <span class="badge bg-secondary text-capitalize">{{ $teacher->teacher_type ?? 'coaching' }}</span></p>
                     <p><strong>Username:</strong> {{ $teacher->user->username }}</p>
                     <p><strong>Phone:</strong> {{ $teacher->phone ?? '-' }}</p>
                     <p><strong>Email:</strong> {{ $teacher->email ?? '-' }}</p>
@@ -67,6 +68,26 @@
                         @if($teacher->can_mark_attendance)<span class="badge bg-success">Mark Attendance</span>@endif
                         @if($teacher->can_view_pending_fees)<span class="badge bg-warning text-dark">Pending Fees</span>@endif
                     </div>
+                    <hr>
+                    @if(($teacher->teacher_type ?? 'coaching') === 'computer')
+                        <p><strong>Assigned Students:</strong></p>
+                        <div class="d-flex flex-wrap gap-2">
+                            @forelse($teacher->assignedStudents as $student)
+                                <span class="badge bg-light text-dark border">{{ $student->first_name }} {{ $student->last_name }} - {{ $student->course_name ?? 'Computer Course' }}</span>
+                            @empty
+                                <span class="text-muted">No computer students assigned</span>
+                            @endforelse
+                        </div>
+                    @else
+                        <p><strong>Assigned Classes:</strong></p>
+                        <div class="d-flex flex-wrap gap-2">
+                            @forelse($teacher->classes as $class)
+                                <span class="badge bg-light text-dark border">{{ $class->name }}</span>
+                            @empty
+                                <span class="text-muted">No classes assigned</span>
+                            @endforelse
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

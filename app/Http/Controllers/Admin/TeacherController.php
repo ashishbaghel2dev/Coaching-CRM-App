@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClassModel;
+use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\TeacherSalaryPayment;
 use App\Models\User;
@@ -13,6 +15,7 @@ class TeacherController extends Controller
     public function index(Request $request)
     {
         $teachers = Teacher::with('user')
+            ->withCount(['classes', 'assignedStudents'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
                     $q->where('name', 'like', '%'.$request->search.'%')
@@ -21,6 +24,7 @@ class TeacherController extends Controller
                         ->orWhere('email', 'like', '%'.$request->search.'%');
                 });
             })
+            ->when($request->filled('teacher_type'), fn ($query) => $query->where('teacher_type', $request->teacher_type))
             ->when($request->filled('status'), fn ($query) => $query->where('is_active', $request->status === 'active'))
             ->latest()
             ->paginate(10)
@@ -31,7 +35,7 @@ class TeacherController extends Controller
 
     public function create()
     {
-        return view('admin.teachers.create');
+        return view('admin.teachers.create', $this->teacherFormData());
     }
 
     public function store(Request $request)
@@ -49,16 +53,17 @@ class TeacherController extends Controller
 
         $validated['user_id'] = $user->id;
         $validated = $this->normalizeTeacherData($request, $validated);
-        unset($validated['username'], $validated['password']);
+        unset($validated['username'], $validated['password'], $validated['class_ids'], $validated['student_ids']);
 
-        Teacher::create($validated);
+        $teacher = Teacher::create($validated);
+        $this->syncTeacherAccess($teacher, $request);
 
         return redirect()->route('teachers.index')->with('success', 'Teacher created successfully');
     }
 
     public function show(Teacher $teacher)
     {
-        $teacher->load(['user', 'salaryPayments' => fn ($query) => $query->latest()]);
+        $teacher->load(['user', 'classes', 'assignedStudents.class', 'salaryPayments' => fn ($query) => $query->latest()]);
         $salaryPayments = $teacher->salaryPayments()->latest()->paginate(8);
 
         return view('admin.teachers.show', compact('teacher', 'salaryPayments'));
@@ -66,9 +71,9 @@ class TeacherController extends Controller
 
     public function edit(Teacher $teacher)
     {
-        $teacher->load('user');
+        $teacher->load(['user', 'classes', 'assignedStudents']);
 
-        return view('admin.teachers.edit', compact('teacher'));
+        return view('admin.teachers.edit', array_merge(compact('teacher'), $this->teacherFormData()));
     }
 
     public function update(Request $request, Teacher $teacher)
@@ -87,8 +92,9 @@ class TeacherController extends Controller
             $teacher->user->update(['password' => $validated['password']]);
         }
 
-        unset($validated['username'], $validated['password']);
+        unset($validated['username'], $validated['password'], $validated['class_ids'], $validated['student_ids']);
         $teacher->update($validated);
+        $this->syncTeacherAccess($teacher, $request);
 
         return redirect()->route('teachers.show', $teacher)->with('success', 'Teacher updated successfully');
     }
@@ -117,6 +123,7 @@ class TeacherController extends Controller
 
         return $request->validate([
             'employee_code' => 'required|string|max:100|unique:teachers,employee_code,'.$teacherId,
+            'teacher_type' => 'required|in:coaching,computer',
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,'.$userId,
             'password' => $teacher ? 'nullable|string|min:6' : 'required|string|min:6',
@@ -132,6 +139,10 @@ class TeacherController extends Controller
             'employment_type' => 'nullable|string|max:100',
             'monthly_salary' => 'nullable|numeric|min:0',
             'payment_mode' => 'nullable|string|max:100',
+            'class_ids' => 'nullable|array',
+            'class_ids.*' => 'exists:classes,id',
+            'student_ids' => 'nullable|array',
+            'student_ids.*' => 'exists:students,id',
         ]);
     }
 
@@ -145,5 +156,33 @@ class TeacherController extends Controller
         $validated['is_active'] = $request->boolean('is_active');
 
         return $validated;
+    }
+
+    private function syncTeacherAccess(Teacher $teacher, Request $request): void
+    {
+        if ($teacher->teacher_type === 'computer') {
+            $studentIds = Student::where('program_type', 'computer')
+                ->whereIn('id', $request->input('student_ids', []))
+                ->pluck('id')
+                ->all();
+
+            $teacher->classes()->sync([]);
+            $teacher->assignedStudents()->sync($studentIds);
+
+            return;
+        }
+
+        $teacher->classes()->sync($request->input('class_ids', []));
+        $teacher->assignedStudents()->sync([]);
+    }
+
+    private function teacherFormData(): array
+    {
+        return [
+            'classes' => ClassModel::orderBy('name')->get(),
+            'computerStudents' => Student::where('program_type', 'computer')
+                ->orderBy('first_name')
+                ->get(),
+        ];
     }
 }

@@ -17,7 +17,7 @@ return '<i class="fa-solid fa-sort"></i>';
     <div class="student-detail-header">
         <div>
             <h4 class="">Student Details</h4>
-            <p class="breadcrum">Dashboard / Student / Details</p>
+            <p class="breadcrum">Dashboard / {{ request('program_type') == 'computer' ? 'Computer Classes' : 'Student Fees' }}</p>
         </div>
         <div class="header-btn-box">
 <a href="{{ route('fees.bulk.form') }}" class="login-detail-btn" data-bs-toggle="tooltip" data-bs-placement="top"
@@ -50,6 +50,9 @@ return '<i class="fa-solid fa-sort"></i>';
                 <div class="col-md-6 text-end ms-auto">
 
                     <form method="GET" action="{{ route('fees.index') }}" class="mb-3 ">
+                        @if(request('program_type'))
+                            <input type="hidden" name="program_type" value="{{ request('program_type') }}">
+                        @endif
                         <div class="search-box flex-wrap">
                             <input type="text" name="search" value="{{ request('search') }}" class=""
                                 placeholder="Search student / amount">
@@ -181,8 +184,13 @@ return '<i class="fa-solid fa-sort"></i>';
                                             {{ $fee->student->first_name ?? 'Deleted' }} {{ $fee->student->last_name ??
                                             'Student' }}
                                         </div>
-                                        <small class="text-muted">{{$fee->student->class->name ?? 'V' }}, {{
-                                            $fee->student->section->name ?? 'B' }}</small>
+                                        <small class="text-muted">
+                                            @if(($fee->student->program_type ?? 'coaching') === 'computer')
+                                                {{ $fee->student->course_name ?? 'Computer Course' }}{{ $fee->student->course_duration ? ' | '.$fee->student->course_duration : '' }}
+                                            @else
+                                                {{ $fee->student->class->name ?? '-' }}
+                                            @endif
+                                        </small>
                                     </div>
                                 </div>
                             </td>

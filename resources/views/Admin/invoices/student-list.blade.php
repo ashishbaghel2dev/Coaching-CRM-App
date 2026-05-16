@@ -8,20 +8,25 @@
 <div class="dashboard-card">
 
     <div class="page-title">
-        Student Fee Invoice Generator
+        {{ request('program_type') == 'computer' ? 'Computer Fee Invoice Generator' : 'Student Fee Invoice Generator' }}
     </div>
 
     <div class="top-bar">
         <form method="GET" action="{{ route('invoices.students') }}" class="d-flex gap-2 flex-wrap">
+            @if(request('program_type'))
+                <input type="hidden" name="program_type" value="{{ request('program_type') }}">
+            @endif
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Search student / admission no">
-            <select name="class_id" onchange="this.form.submit()">
-                <option value="">All Classes</option>
-                @foreach($classes as $class)
-                    <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>
-                        {{ $class->name }}
-                    </option>
-                @endforeach
-            </select>
+            @if(request('program_type') !== 'computer')
+                <select name="class_id" onchange="this.form.submit()">
+                    <option value="">All Classes</option>
+                    @foreach($classes as $class)
+                        <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                            {{ $class->name }}
+                        </option>
+                    @endforeach
+                </select>
+            @endif
             <button class="fee-btn">Filter</button>
             <a href="{{ route('invoices.students') }}" class="login-detail-btn">Reset</a>
         </form>
@@ -37,7 +42,7 @@
         <tr>
             <th><input type="checkbox" id="selectAll" class="checkbox"></th>
             <th>Name</th>
-            <th>Class</th>
+            <th>{{ request('program_type') == 'computer' ? 'Course' : 'Class' }}</th>
             <th>Father</th>
             <th>Unpaid Fees</th>
         </tr>
@@ -48,7 +53,13 @@
                 <input type="checkbox" name="students[]" value="{{ $student->id }}" class="checkbox">
             </td>
             <td>{{ $student->first_name }} {{ $student->last_name }}</td>
-            <td>{{ $student->class->name }}</td>
+            <td>
+                @if(($student->program_type ?? 'coaching') === 'computer')
+                    {{ $student->course_name ?? '-' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                @else
+                    {{ $student->class->name ?? '-' }}
+                @endif
+            </td>
             <td>{{ $student->father_name }}</td>
             <td>
                 {{ $student->fees->where('status','unpaid')->sum('amount') }}

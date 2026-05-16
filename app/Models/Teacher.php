@@ -9,6 +9,7 @@ class Teacher extends Model
     protected $fillable = [
         'user_id',
         'employee_code',
+        'teacher_type',
         'name',
         'email',
         'phone',
@@ -46,5 +47,22 @@ class Teacher extends Model
     public function salaryPayments()
     {
         return $this->hasMany(TeacherSalaryPayment::class);
+    }
+
+    public function classes()
+    {
+        return $this->belongsToMany(ClassModel::class, 'teacher_class_access', 'teacher_id', 'class_id')
+            ->withTimestamps();
+    }
+
+    public function assignedStudents()
+    {
+        return $this->belongsToMany(Student::class, 'teacher_student_access', 'teacher_id', 'student_id')
+            ->withTimestamps();
+    }
+
+    public function timetables()
+    {
+        return $this->hasMany(Timetable::class);
     }
 }

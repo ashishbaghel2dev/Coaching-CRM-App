@@ -10,8 +10,14 @@
             <p class="breadcrum">Dashboard / Teacher / Overview</p>
         </div>
         <div class="header-btn-box">
-            <a href="{{ route('teacher.attendance') }}" class="fee-btn">
+            <a href="{{ route('teacher.attendance.mark') }}" class="fee-btn">
                 <i class="fa-solid fa-calendar-check"></i> Mark Attendance
+            </a>
+            <a href="{{ route('teacher.attendance') }}" class="login-detail-btn">
+                <i class="fa-solid fa-table-list"></i> Attendance Report
+            </a>
+            <a href="{{ route('teacher.timetable') }}" class="login-detail-btn">
+                <i class="fa-solid fa-clock"></i> My Timetable
             </a>
             @if($teacher->can_view_pending_fees)
                 <a href="{{ route('teacher.students', ['fee_status' => 'pending']) }}" class="login-detail-btn">
@@ -57,6 +63,31 @@
     </div>
 
     <div class="row g-3 mt-2">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Notifications</h5>
+                        <a href="{{ route('teacher.attendance.mark') }}" class="btn btn-sm btn-outline-primary">Open Attendance</a>
+                    </div>
+                    @forelse($notifications as $notification)
+                        <div class="border-bottom py-2">
+                            <strong>{{ $notification['title'] }}</strong>
+                            <div class="text-muted small">{{ $notification['message'] }}</div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <small class="text-muted">{{ \Carbon\Carbon::parse($notification['created_at'])->diffForHumans() }}</small>
+                                @if(!empty($notification['action_url']))
+                                    <a href="{{ $notification['action_url'] }}" class="btn btn-sm btn-outline-secondary">Open</a>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-muted mb-0">No notifications right now.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
         <div class="col-lg-7">
             <div class="card shadow-sm border-0">
                 <div class="card-body">
@@ -69,7 +100,7 @@
                             <thead>
                                 <tr>
                                     <th>Name</th>
-                                    <th>Class</th>
+                                    <th>Class / Course</th>
                                     @if($teacher->can_view_pending_fees)
                                         <th>Pending Fees</th>
                                     @else
@@ -81,7 +112,13 @@
                                 @forelse($recentStudents as $student)
                                     <tr>
                                         <td>{{ $student->first_name }} {{ $student->last_name }}</td>
-                                        <td>{{ $student->class->name ?? '-' }} {{ $student->section->name ?? '' }}</td>
+                                        <td>
+                                            @if(($student->program_type ?? 'coaching') === 'computer')
+                                                {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                            @else
+                                                {{ $student->class->name ?? '-' }}
+                                            @endif
+                                        </td>
                                         <td>
                                             @if($teacher->can_view_pending_fees)
                                                 ₹{{ number_format($student->pending_fees_sum ?? 0, 0) }}

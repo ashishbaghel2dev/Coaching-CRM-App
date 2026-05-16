@@ -23,7 +23,11 @@
                 {{ $student->first_name }} {{ $student->last_name }}
             </p>
             <p class="student-class">
-                {{ $student->class->name }}
+                @if(($student->program_type ?? 'coaching') === 'computer')
+                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                @else
+                    {{ $student->class->name ?? '-' }}
+                @endif
             </p>
         </div>
     </div>

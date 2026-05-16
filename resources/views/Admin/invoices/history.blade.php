@@ -25,7 +25,17 @@
         @foreach($invoices as $invoice)
         <tr>
             <td>{{ $invoice->invoice_no }}</td>
-            <td>{{ $invoice->student->first_name ?? '' }} {{ $invoice->student->last_name ?? '' }}  |  {{ $invoice->student->class->name ?? '' }} , {{ $invoice->student->section->name ?? '' }}</td>
+            <td>
+                {{ $invoice->student->first_name ?? '' }} {{ $invoice->student->last_name ?? '' }}
+                @if($invoice->student)
+                    |
+                    @if(($invoice->student->program_type ?? 'coaching') === 'computer')
+                        {{ $invoice->student->course_name ?? 'Computer Course' }}{{ $invoice->student->course_duration ? ' | '.$invoice->student->course_duration : '' }}
+                    @else
+                        {{ $invoice->student->class->name ?? '-' }}
+                    @endif
+                @endif
+            </td>
             <td>{{ $invoice->invoice_date }}</td>
             <td>{{ $invoice->subtotal }}</td>
             <td>{{ $invoice->total_amount }}</td>

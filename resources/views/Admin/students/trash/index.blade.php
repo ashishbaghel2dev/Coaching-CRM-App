@@ -38,7 +38,13 @@
                             <td>{{ $student->first_name }} {{ $student->last_name }}</td>
                             <td>{{ $student->admission_number }}</td>
                        
-                            <td>{{ $student->class->name ?? '-' }}</td>
+                            <td>
+                                @if(($student->program_type ?? 'coaching') === 'computer')
+                                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                @else
+                                    {{ $student->class->name ?? '-' }}
+                                @endif
+                            </td>
                                  <td>{{ $student->gender }}</td>
                                   <td>{{ $student->contact_number }}</td>
 

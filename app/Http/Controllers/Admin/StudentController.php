@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\ClassModel;
-use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentFee;
 use Illuminate\Http\Request;
@@ -18,7 +17,17 @@ class StudentController
 {
     public function index(Request $request)
     {
-        $query = Student::with(['class', 'section']);
+        $programType = $request->get('program_type', 'coaching');
+
+        $query = Student::with('class')
+            ->where(function ($q) {
+                $q->whereNull('user_id')
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('role', 'student'));
+            });
+
+        if (in_array($programType, ['coaching', 'computer'])) {
+            $query->where('program_type', $programType);
+        }
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
@@ -35,10 +44,6 @@ class StudentController
 
         if ($request->filled('class_id')) {
             $query->where('class_id', $request->class_id);
-        }
-
-        if ($request->filled('section_id')) {
-            $query->where('section_id', $request->section_id);
         }
 
         $sortBy = $request->get('sort_by', 'created_at');
@@ -62,21 +67,17 @@ class StudentController
 
         // Dropdown data
         $classes = ClassModel::all();
-        $sections = Section::all();
-
         return view('admin.students.index', compact(
             'students',
-            'classes',
-            'sections'
+            'classes'
         ));
     }
 
     public function create()
     {
         $classes = ClassModel::all();
-        $sections = Section::all();
 
-        return view('admin.students.create', compact('classes', 'sections'));
+        return view('admin.students.create', compact('classes'));
     }
 
     public function store(Request $request)
@@ -86,10 +87,10 @@ class StudentController
             'student_id' => 'required|unique:students,student_id',
             'admission_date' => 'required|date',
             'admission_number' => 'required|unique:students,admission_number',
+            'program_type' => 'required|in:coaching,computer',
             'first_name' => 'required|string',
             'last_name' => 'nullable|string',
-            'class_id' => 'required|exists:classes,id',
-            'section_id' => 'required|exists:sections,id',
+            'class_id' => 'nullable|required_if:program_type,coaching|exists:classes,id',
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             'religion' => 'nullable|string',
@@ -100,6 +101,8 @@ class StudentController
             'mother_number' => 'nullable|string',
             'address' => 'nullable|string',
             'school_name' => 'nullable|string',
+            'course_name' => 'nullable|required_if:program_type,computer|string',
+            'course_duration' => 'nullable|required_if:program_type,computer|string',
             'notes' => 'nullable|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
@@ -122,6 +125,10 @@ class StudentController
         }
 
         $validated['status'] = $validated['status'] ?? 'active';
+        $validated['program_type'] = $validated['program_type'] ?? 'coaching';
+        if ($validated['program_type'] === 'computer') {
+            $validated['class_id'] = null;
+        }
 
       $user = User::create([
     'name' => $validated['first_name'] . ' ' . $validated['last_name'],
@@ -136,7 +143,7 @@ class StudentController
 
         Student::create($validated);
 
-        return redirect('/dashboard/students')
+        return redirect()->route('students.index', ['program_type' => $validated['program_type']])
             ->with('success', 'Student created successfully');
     }
 
@@ -190,9 +197,8 @@ class StudentController
     {
         $student = Student::findOrFail($id);
         $classes = ClassModel::all();
-        $sections = Section::all();
 
-        return view('admin.students.edit', compact('student', 'classes', 'sections'));
+        return view('admin.students.edit', compact('student', 'classes'));
     }
 
     public function update(Request $request, $id)
@@ -204,21 +210,27 @@ class StudentController
             'student_id' => 'required|unique:students,student_id,'.$id,
             'admission_date' => 'required|date',
             'admission_number' => 'required|unique:students,admission_number,'.$id,
+            'program_type' => 'required|in:coaching,computer',
             'first_name' => 'required|string',
             'last_name' => 'nullable|string',
-            'class_id' => 'required|exists:classes,id',
-            'section_id' => 'required|exists:sections,id',
+            'class_id' => 'nullable|required_if:program_type,coaching|exists:classes,id',
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             'father_name' => 'required|string',
             'mother_name' => 'nullable|string',
             'school_name' => 'nullable|string',
+            'course_name' => 'nullable|required_if:program_type,computer|string',
+            'course_duration' => 'nullable|required_if:program_type,computer|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
             'status' => 'nullable|in:active,inactive',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
 
         ]);
+
+        if (($validated['program_type'] ?? 'coaching') === 'computer') {
+            $validated['class_id'] = null;
+        }
 
         if ($request->hasFile('image')) {
 
@@ -237,7 +249,7 @@ class StudentController
 
         $student->update($validated);
 
-        return redirect()->route('students.index')
+        return redirect()->route('students.index', ['program_type' => $validated['program_type'] ?? 'coaching'])
             ->with('success', 'Student updated successfully');
     }
 
@@ -269,7 +281,7 @@ class StudentController
     public function trashIndex()
     {
         $students = Student::onlyTrashed()
-            ->with(['class', 'section'])
+            ->with('class')
             ->latest()
             ->paginate(10);
 

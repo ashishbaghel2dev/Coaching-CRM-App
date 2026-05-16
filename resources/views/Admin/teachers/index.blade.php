@@ -26,6 +26,14 @@
             <input type="text" name="search" class="form-control" value="{{ request('search') }}" placeholder="Name / code / phone / email">
         </div>
         <div class="col-md-3">
+            <label class="form-label">Teacher Type</label>
+            <select name="teacher_type" class="form-select">
+                <option value="">All Types</option>
+                <option value="coaching" {{ request('teacher_type') == 'coaching' ? 'selected' : '' }}>Coaching</option>
+                <option value="computer" {{ request('teacher_type') == 'computer' ? 'selected' : '' }}>Computer</option>
+            </select>
+        </div>
+        <div class="col-md-3">
             <label class="form-label">Status</label>
             <select name="status" class="form-select">
                 <option value="">All Status</option>
@@ -58,6 +66,7 @@
                             <td>
                                 <strong>{{ $teacher->name }}</strong>
                                 <div class="text-muted small">{{ $teacher->employee_code }} | {{ $teacher->user->username }}</div>
+                                <span class="badge bg-secondary text-capitalize">{{ $teacher->teacher_type ?? 'coaching' }}</span>
                             </td>
                             <td>
                                 {{ $teacher->qualification ?? '-' }}
@@ -68,6 +77,9 @@
                                 @if($teacher->can_view_attendance)<span class="badge bg-info">View Attendance</span>@endif
                                 @if($teacher->can_mark_attendance)<span class="badge bg-success">Mark Attendance</span>@endif
                                 @if($teacher->can_view_pending_fees)<span class="badge bg-warning text-dark">Pending Fees</span>@endif
+                                <div class="text-muted small mt-1">
+                                    {{ ($teacher->teacher_type ?? 'coaching') === 'computer' ? $teacher->assigned_students_count.' students assigned' : $teacher->classes_count.' classes assigned' }}
+                                </div>
                             </td>
                             <td>
                                 <span class="badge bg-{{ $teacher->is_active ? 'success' : 'danger' }}">

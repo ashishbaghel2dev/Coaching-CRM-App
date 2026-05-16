@@ -30,7 +30,11 @@
             </button>
             <ul class="submenu">
                 <li><a href="{{ route('teacher.students') }}">Student Directory</a></li>
-                <li><a href="{{ route('teacher.attendance') }}">Mark Attendance</a></li>
+                <li><a href="{{ route('teacher.timetable') }}">My Timetable</a></li>
+                <li><a href="{{ route('teacher.attendance') }}">Attendance Report</a></li>
+                @if($teacherProfile?->can_mark_attendance)
+                    <li><a href="{{ route('teacher.attendance.mark') }}">Add Attendance</a></li>
+                @endif
             </ul>
         </li>
 

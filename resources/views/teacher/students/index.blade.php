@@ -7,7 +7,7 @@
     <div class="section-heading">
         <h4>Student Directory</h4>
         <div class="filter-btn">
-            <a href="{{ route('teacher.attendance') }}" class="fee-btn text-decoration-none">
+            <a href="{{ route('teacher.attendance.mark') }}" class="fee-btn text-decoration-none">
                 <i class="fa-solid fa-calendar-check"></i> Attendance
             </a>
         </div>
@@ -18,15 +18,17 @@
             <label class="form-label">Search</label>
             <input type="text" name="search" class="form-control" value="{{ request('search') }}" placeholder="Name / admission no / student id">
         </div>
-        <div class="col-md-3">
-            <label class="form-label">Class</label>
-            <select name="class_id" class="form-select">
-                <option value="">All Classes</option>
-                @foreach($classes as $class)
-                    <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                @endforeach
-            </select>
-        </div>
+        @if(($teacher->teacher_type ?? 'coaching') === 'coaching')
+            <div class="col-md-3">
+                <label class="form-label">Assigned Class</label>
+                <select name="class_id" class="form-select">
+                    <option value="">All Assigned Classes</option>
+                    @foreach($classes as $class)
+                        <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
         <div class="col-md-2">
             <label class="form-label">Status</label>
             <select name="status" class="form-select">
@@ -57,7 +59,7 @@
                     <tr>
                         <th>Student</th>
                         <th>Admission No</th>
-                        <th>Class</th>
+                        <th>Class / Course</th>
                         @if($teacher->can_view_pending_fees)
                             <th>Pending Fees</th>
                         @endif
@@ -79,7 +81,13 @@
                                 </div>
                             </td>
                             <td>{{ $student->admission_number }}</td>
-                            <td>{{ $student->class->name ?? '-' }} {{ $student->section->name ?? '' }}</td>
+                            <td>
+                                @if(($student->program_type ?? 'coaching') === 'computer')
+                                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                @else
+                                    {{ $student->class->name ?? '-' }}
+                                @endif
+                            </td>
                             @if($teacher->can_view_pending_fees)
                                 <td>₹{{ number_format($student->pending_fees_sum ?? 0, 0) }}</td>
                             @endif

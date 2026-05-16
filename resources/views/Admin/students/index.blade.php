@@ -6,7 +6,7 @@
 
 <div class="container-fluid">
     <div class="section-heading">
-        <h4>Students</h4>
+        <h4>{{ request('program_type', 'coaching') == 'computer' ? 'Computer Students' : 'Coaching Students' }}</h4>
 
         <div class="filter-btn">
             <a href="{{ route('students.create') }}" class="fee-btn text-decoration-none" data-bs-toggle="tooltip"
@@ -20,6 +20,7 @@
 
                 <div class="dropdown-menu p-3 shadow filter-dropdown">
                     <form method="GET" action="{{ route('students.index') }}">
+                        <input type="hidden" name="program_type" value="{{ request('program_type', 'coaching') }}">
 
                         <!-- Search -->
                         <div class="mb-2">
@@ -38,31 +39,20 @@
                             </select>
                         </div>
 
-                        <!-- Class -->
-                        <div class="mb-2">
-                            <select name="class_id" class="form-control">
-                                <option value="">All Classes</option>
-                                @foreach($classes ?? [] as $class)
-                                <option value="{{ $class->id }}" {{ request('class_id')==$class->id ? 'selected' : ''
-                                    }}>
-                                    {{ $class->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @if(request('program_type', 'coaching') !== 'computer')
+                            <div class="mb-2">
+                                <select name="class_id" class="form-control">
+                                    <option value="">All Classes</option>
+                                    @foreach($classes ?? [] as $class)
+                                    <option value="{{ $class->id }}" {{ request('class_id')==$class->id ? 'selected' : ''
+                                        }}>
+                                        {{ $class->name }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
 
-                        <!-- Section -->
-                        <div class="mb-2">
-                            <select name="section_id" class="form-control">
-                                <option value="">All Sections</option>
-                                @foreach($sections->unique('name') as $section)
-                                <option value="{{ $section->id }}" {{ request('section_id')==$section->id ? 'selected' : ''
-                                    }}>
-                                    {{ $section->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @endif
 
                         <!-- Sort & Order -->
                         <div class="row g-2 mb-3">
@@ -167,8 +157,11 @@
                     </h5>
                     </a>
                     <p>
-                        {{ $student->class->name ?? '-' }}
-                        , {{ $student->section->name ?? '-' }}
+                        @if(($student->program_type ?? 'coaching') === 'computer')
+                            {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                        @else
+                            {{ $student->class->name ?? '-' }}
+                        @endif
                     </p>
 
 
@@ -181,9 +174,9 @@
                     <p>{{ $student->student_id }}</p>
                 </div>
                 <div class="other">
-                    <p>Gender</p>
+                    <p>Type</p>
                     <p class="text-capitalize">
-                        {{ $student->gender }}
+                        {{ $student->program_type ?? 'coaching' }}
                     </p>
                 </div>
                 <div class="other">
@@ -197,11 +190,16 @@
                 <p>{{ $student->contact_number ?? '-' }}</p>
             </div>
             <div class="student-other-details m-0 p-0">
-                <p>Father Name:</p>
-                <p>{{ $student->father_name ?? '-' }}</p>
+                <p>{{ $student->program_type == 'computer' ? 'Course:' : 'Father Name:' }}</p>
+                <p>{{ $student->program_type == 'computer' ? ($student->course_name ?? '-') : ($student->father_name ?? '-') }}</p>
             </div>
 
-            @if (!empty($student->father_number))
+            @if ($student->program_type == 'computer' && !empty($student->course_duration))
+            <div class="student-other-details m-0 p-0">
+                <p>Duration:</p>
+                <p>{{ $student->course_duration }}</p>
+            </div>
+            @elseif (!empty($student->father_number))
             <div class="student-other-details m-0 p-0">
                 <p>Father Mobile No:</p>
                 <p>{{ $student->father_number }}</p>

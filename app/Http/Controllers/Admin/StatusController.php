@@ -15,7 +15,7 @@ class StatusController extends Controller
         $studentStatus = $request->get('student_status');
         $userRole = $request->get('user_role');
 
-        $students = Student::with(['class', 'section', 'user'])
+        $students = Student::with(['class', 'user'])
             ->when($request->filled('student_search'), function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
                     $q->where('first_name', 'like', '%'.$request->student_search.'%')

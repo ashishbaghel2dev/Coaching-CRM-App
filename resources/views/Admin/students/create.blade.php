@@ -76,6 +76,20 @@
         Admission Details
     </div>
 <div class="row">
+    <div class="col-md-12 mb-3">
+        <label class="form-label d-block">Student Type *</label>
+        <div class="d-flex gap-3 flex-wrap">
+            <label class="form-check">
+                <input type="radio" name="program_type" value="coaching" class="form-check-input" {{ old('program_type', 'coaching') == 'coaching' ? 'checked' : '' }}>
+                <span class="form-check-label">Coaching</span>
+            </label>
+            <label class="form-check">
+                <input type="radio" name="program_type" value="computer" class="form-check-input" {{ old('program_type') == 'computer' ? 'checked' : '' }}>
+                <span class="form-check-label">Computer Classes</span>
+            </label>
+        </div>
+    </div>
+
     <div class="col-md-3 mb-3">
                 <label class="form-label">Academic Year *</label>
                 <input type="text" name="academic_year" class="form-control" value="{{ old('academic_year') }}" required>
@@ -130,10 +144,10 @@
                 <label class="form-label">Date of Birth</label>
                 <input type="date" name="date_of_birth" class="form-control" value="{{ old('date_of_birth') }}">
             </div>
-             <!-- Class / Section -->
+             <!-- Class -->
             <div class="col-md-4 mb-3">
-                <label class="form-label">Class *</label>
-                <select name="class_id" class="form-control" required>
+                <label class="form-label">Class <small class="text-muted">(coaching only)</small></label>
+                <select name="class_id" class="form-control">
                     <option value="">Select Class</option>
                     @foreach($classes as $class)
                         <option value="{{ $class->id }}" {{ old('class_id')==$class->id?'selected':'' }}>
@@ -142,19 +156,6 @@
                     @endforeach
                 </select>
             </div>
-
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Section *</label>
-                <select name="section_id" class="form-control" required>
-                    <option value="">Select Section</option>
-         @foreach($sections->unique('name') as $section)
-    <option value="{{ $section->id }}" {{ old('section_id') == $section->id ? 'selected' : '' }}>
-        {{ $section->name }}
-    </option>
-@endforeach
-                </select>
-            </div>
-
             <!-- Parent Info -->
             <div class="col-md-4 mb-3">
                 <label class="form-label">Father Name *</label>
@@ -201,6 +202,14 @@
             <div class="col-md-4 mb-3">
                 <label class="form-label">School Name</label>
                 <input type="text" name="school_name" class="form-control" value="{{ old('school_name') }}">
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Computer Course</label>
+                <input type="text" name="course_name" class="form-control" value="{{ old('course_name') }}" placeholder="DCA / ADCA / Tally">
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Course Duration</label>
+                <input type="text" name="course_duration" class="form-control" value="{{ old('course_duration') }}" placeholder="3 months / 6 months">
             </div>
              <div class="col-md-12 mb-3">
                 <label class="form-label">Address</label>

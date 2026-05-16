@@ -32,6 +32,16 @@
             </div>
 
             <div class="col-md-4">
+                <label>Teacher</label>
+                <select name="teacher_id" class="form-control">
+                    <option value="">Select Teacher</option>
+                    @foreach($teachers as $teacher)
+                        <option value="{{ $teacher->id }}">{{ $teacher->name }} ({{ ucfirst($teacher->teacher_type ?? 'coaching') }})</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="col-md-4 mt-3">
                 <label>Time Slot</label>
                 <select name="time_slot_id" class="form-control" required>
                     @foreach($timeSlots as $slot)
