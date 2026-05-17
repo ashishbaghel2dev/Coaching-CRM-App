@@ -146,6 +146,13 @@
             display: none;
         }
 
+        .student-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
         .portal-card {
             background: #fff;
             border: 1px solid #e5e7eb;
@@ -314,7 +321,10 @@
                     <h4 class="mb-0">@yield('page_title', 'Student Portal')</h4>
                     <p class="text-muted mb-0">@yield('page_subtitle', 'Your coaching records in one place')</p>
                 </div>
-                <a href="{{ route('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+                <ul class="navbar-nav student-topbar-actions">
+                    @include('shared.notification-dropdown')
+                    <li><a href="{{ route('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a></li>
+                </ul>
             </div>
 
             @if(session('success'))

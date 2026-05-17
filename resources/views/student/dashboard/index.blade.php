@@ -12,6 +12,7 @@
     $presentCount = $attendanceSummary['p'] ?? 0;
     $absentCount = $attendanceSummary['a'] ?? 0;
     $leaveCount = $attendanceSummary['l'] ?? 0;
+    $isComputerStudent = ($student->program_type ?? 'coaching') === 'computer';
 @endphp
 
 <div class="row g-3 mb-4">
@@ -37,6 +38,59 @@
         <div class="portal-card">
             <div class="text-muted">Attendance</div>
             <div class="metric-value">{{ $presentCount }}P / {{ $absentCount }}A / {{ $leaveCount }}L</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="portal-card">
+            <div class="student-section-head">
+                <h5 class="mb-0">{{ $isComputerStudent ? 'Computer Course' : 'Coaching Class' }}</h5>
+            </div>
+            @if($isComputerStudent)
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Course</div>
+                        <strong>{{ $student->course_name ?? 'Computer Course' }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">Duration</div>
+                        <strong>{{ $student->course_duration ?? '-' }}</strong>
+                    </div>
+                </div>
+            @else
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <div class="text-muted">Class</div>
+                        <strong>{{ $student->class->name ?? '-' }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted">School</div>
+                        <strong>{{ $student->school_name ?? '-' }}</strong>
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="portal-card">
+            <div class="student-section-head">
+                <h5 class="mb-0">Latest Notifications</h5>
+            </div>
+            @forelse($notifications as $notification)
+                <a href="{{ $notification->action_url ?: '#' }}" class="d-flex gap-2 text-decoration-none text-dark border-bottom py-2">
+                    <span class="notification-icon notification-{{ $notification->type }}">
+                        <i class="fa-solid {{ $notification->type === 'fee' ? 'fa-indian-rupee-sign' : 'fa-calendar-check' }}"></i>
+                    </span>
+                    <span>
+                        <strong class="d-block">{{ $notification->title }}</strong>
+                        <small class="text-muted">{{ $notification->message }}</small>
+                    </span>
+                </a>
+            @empty
+                <p class="text-muted mb-0">No notifications yet.</p>
+            @endforelse
         </div>
     </div>
 </div>
@@ -75,7 +129,7 @@
     <div class="col-lg-5">
         <div class="portal-card">
             <div class="student-section-head">
-                <h5 class="mb-0">Timetable</h5>
+                <h5 class="mb-0">{{ $isComputerStudent ? 'Course Timetable' : 'Timetable' }}</h5>
                 <a href="{{ route('student.timetable') }}" class="btn btn-sm btn-outline-primary">Open</a>
             </div>
             @forelse($upcomingTimetables as $item)
@@ -85,6 +139,31 @@
                 </div>
             @empty
                 <p class="text-muted mb-0">No timetable assigned yet.</p>
+            @endforelse
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-7">
+        <div class="portal-card">
+            <div class="student-section-head">
+                <h5 class="mb-0">Recent Attendance</h5>
+                <a href="{{ route('student.attendance') }}" class="btn btn-sm btn-outline-primary">View all</a>
+            </div>
+            @forelse($recentAttendance as $attendance)
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span>{{ \Carbon\Carbon::parse($attendance->date)->format('d M Y') }}</span>
+                    @if($attendance->status === 'p')
+                        <span class="badge bg-success">Present</span>
+                    @elseif($attendance->status === 'a')
+                        <span class="badge bg-danger">Absent</span>
+                    @else
+                        <span class="badge bg-warning text-dark">Leave</span>
+                    @endif
+                </div>
+            @empty
+                <p class="text-muted mb-0">No attendance marked yet.</p>
             @endforelse
         </div>
     </div>

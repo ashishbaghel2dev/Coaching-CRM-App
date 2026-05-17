@@ -21,6 +21,7 @@
 
             <ul class="submenu">
                 <li><a href="{{ route('dashboard') }}">Overview</a></li>
+                <li><a href="{{ route('notifications.index') }}">Notifications</a></li>
                 <li><a href="#">Analytics</a></li>
             </ul>
         </li>
@@ -34,7 +35,9 @@
 
             <ul class="submenu">
                 <li><a href="{{ route('students.index', ['program_type' => 'coaching']) }}">Coaching Students</a></li>
+                <li><a href="{{ route('classes.index') }}">Manage Classes</a></li>
                 <li><a href="{{ route('students.create') }}">Add New Students</a></li>
+                <li><a href="{{ route('students.import.form') }}">Import Students</a></li>
             </ul>
         </li>
 

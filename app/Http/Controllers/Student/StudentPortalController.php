@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Invoice;
 use App\Models\Student;
@@ -42,7 +43,30 @@ class StudentPortalController extends Controller
             ->limit(5)
             ->get();
 
-        return view('student.dashboard.index', compact('student', 'fees', 'recentFees', 'attendanceSummary', 'upcomingTimetables'));
+        $recentAttendance = Attendance::where('student_id', $student->id)
+            ->latest('date')
+            ->limit(5)
+            ->get();
+
+        $notifications = AppNotification::where(function ($query) {
+                $query->where('user_id', Auth::user()->id)
+                    ->orWhere(function ($roleQuery) {
+                        $roleQuery->whereNull('user_id')->where('role', 'student');
+                    });
+            })
+            ->latest()
+            ->limit(6)
+            ->get();
+
+        return view('student.dashboard.index', compact(
+            'student',
+            'fees',
+            'recentFees',
+            'attendanceSummary',
+            'upcomingTimetables',
+            'recentAttendance',
+            'notifications'
+        ));
     }
 
     public function fees(Request $request)

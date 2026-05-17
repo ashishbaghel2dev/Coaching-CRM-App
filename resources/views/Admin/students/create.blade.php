@@ -144,10 +144,10 @@
                 <label class="form-label">Date of Birth</label>
                 <input type="date" name="date_of_birth" class="form-control" value="{{ old('date_of_birth') }}">
             </div>
-             <!-- Class -->
+            <!-- Class -->
             <div class="col-md-4 mb-3">
-                <label class="form-label">Class <small class="text-muted">(coaching only)</small></label>
-                <select name="class_id" class="form-control">
+                <label class="form-label">Class <small class="text-muted">(optional)</small></label>
+                <select name="class_id" class="form-control class-field" data-null-checkbox="classNull">
                     <option value="">Select Class</option>
                     @foreach($classes as $class)
                         <option value="{{ $class->id }}" {{ old('class_id')==$class->id?'selected':'' }}>
@@ -155,6 +155,10 @@
                         </option>
                     @endforeach
                 </select>
+                <label class="form-check mt-2">
+                    <input type="checkbox" name="class_not_applicable" value="1" class="form-check-input class-null-toggle" id="classNull" {{ old('class_not_applicable') || old('program_type') === 'computer' ? 'checked' : '' }}>
+                    <span class="form-check-label">Not applicable / keep null</span>
+                </label>
             </div>
             <!-- Parent Info -->
             <div class="col-md-4 mb-3">
@@ -205,11 +209,19 @@
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Computer Course</label>
-                <input type="text" name="course_name" class="form-control" value="{{ old('course_name') }}" placeholder="DCA / ADCA / Tally">
+                <input type="text" name="course_name" class="form-control course-field" value="{{ old('course_name') }}" placeholder="DCA / ADCA / Tally" data-null-checkbox="courseNameNull">
+                <label class="form-check mt-2">
+                    <input type="checkbox" name="course_name_not_applicable" value="1" class="form-check-input course-null-toggle" id="courseNameNull" {{ old('course_name_not_applicable') || old('program_type', 'coaching') === 'coaching' ? 'checked' : '' }}>
+                    <span class="form-check-label">Not applicable / keep null</span>
+                </label>
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Course Duration</label>
-                <input type="text" name="course_duration" class="form-control" value="{{ old('course_duration') }}" placeholder="3 months / 6 months">
+                <input type="text" name="course_duration" class="form-control course-field" value="{{ old('course_duration') }}" placeholder="3 months / 6 months" data-null-checkbox="courseDurationNull">
+                <label class="form-check mt-2">
+                    <input type="checkbox" name="course_duration_not_applicable" value="1" class="form-check-input course-null-toggle" id="courseDurationNull" {{ old('course_duration_not_applicable') || old('program_type', 'coaching') === 'coaching' ? 'checked' : '' }}>
+                    <span class="form-check-label">Not applicable / keep null</span>
+                </label>
             </div>
              <div class="col-md-12 mb-3">
                 <label class="form-label">Address</label>
@@ -291,6 +303,50 @@ function previewStudentImage(event) {
     const preview = document.getElementById('imagePreview');
     preview.src = URL.createObjectURL(event.target.files[0]);
 }
+
+function syncCourseOptionalFields() {
+    const selectedType = document.querySelector('input[name="program_type"]:checked')?.value || 'coaching';
+    const isCoaching = selectedType === 'coaching';
+    const isComputer = selectedType === 'computer';
+
+    document.querySelectorAll('.class-null-toggle').forEach(function (checkbox) {
+        if (isComputer) {
+            checkbox.checked = true;
+        }
+    });
+
+    document.querySelectorAll('.class-field').forEach(function (field) {
+        const checkbox = document.getElementById(field.dataset.nullCheckbox);
+        const shouldDisable = isComputer || checkbox?.checked;
+
+        field.disabled = shouldDisable;
+        if (shouldDisable) {
+            field.value = '';
+        }
+    });
+
+    document.querySelectorAll('.course-null-toggle').forEach(function (checkbox) {
+        if (isCoaching) {
+            checkbox.checked = true;
+        }
+    });
+
+    document.querySelectorAll('.course-field').forEach(function (field) {
+        const checkbox = document.getElementById(field.dataset.nullCheckbox);
+        const shouldDisable = isCoaching || checkbox?.checked;
+
+        field.disabled = shouldDisable;
+        if (shouldDisable) {
+            field.value = '';
+        }
+    });
+}
+
+document.querySelectorAll('input[name="program_type"], .course-null-toggle, .class-null-toggle').forEach(function (input) {
+    input.addEventListener('change', syncCourseOptionalFields);
+});
+
+syncCourseOptionalFields();
 </script>
 
 

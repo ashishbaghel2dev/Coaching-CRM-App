@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\TimetableController;
 use App\Http\Controllers\Admin\TimeSlotController;
+use App\Http\Controllers\Admin\AppNotificationController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentFeeController;
@@ -63,11 +65,19 @@ Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->contro
 
 Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/notifications', [AppNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
+    Route::post('/classes', [ClassController::class, 'store'])->name('classes.store');
+    Route::put('/classes/{class}', [ClassController::class, 'update'])->name('classes.update');
 
     Route::prefix('students')->name('students.')->controller(StudentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/import', 'importForm')->name('import.form');
+        Route::post('/import', 'import')->name('import');
+        Route::get('/export', 'export')->name('export');
+        Route::get('/template', 'downloadTemplate')->name('template');
         Route::get('/trash', 'trashIndex')->name('trash.index');
         Route::post('/{id}/restore', 'restore')->name('restore');
         Route::delete('/{id}/trash', 'moveToTrash')->name('trash');

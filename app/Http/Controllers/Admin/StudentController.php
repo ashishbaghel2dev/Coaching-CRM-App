@@ -5,10 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 
 
 
@@ -17,53 +18,7 @@ class StudentController
 {
     public function index(Request $request)
     {
-        $programType = $request->get('program_type', 'coaching');
-
-        $query = Student::with('class')
-            ->where(function ($q) {
-                $q->whereNull('user_id')
-                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('role', 'student'));
-            });
-
-        if (in_array($programType, ['coaching', 'computer'])) {
-            $query->where('program_type', $programType);
-        }
-
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('first_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('father_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('admission_number', 'like', '%'.$request->search.'%');
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('class_id')) {
-            $query->where('class_id', $request->class_id);
-        }
-
-        $sortBy = $request->get('sort_by', 'created_at');
-        $order = $request->get('order', 'desc');
-
-        if (! in_array($sortBy, [
-            'created_at',
-            'first_name',
-            'admission_number',
-        ])) {
-            $sortBy = 'created_at';
-        }
-
-        if (! in_array($order, ['asc', 'desc'])) {
-            $order = 'desc';
-        }
-
-        $students = $query
-            ->orderBy($sortBy, $order)
-            ->paginate(8);
+        $students = $this->filteredStudentsQuery($request)->paginate(8);
 
         // Dropdown data
         $classes = ClassModel::all();
@@ -80,6 +35,11 @@ class StudentController
         return view('admin.students.create', compact('classes'));
     }
 
+    public function importForm()
+    {
+        return view('admin.students.import');
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -90,7 +50,7 @@ class StudentController
             'program_type' => 'required|in:coaching,computer',
             'first_name' => 'required|string',
             'last_name' => 'nullable|string',
-            'class_id' => 'nullable|required_if:program_type,coaching|exists:classes,id',
+            'class_id' => 'nullable|exists:classes,id',
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             'religion' => 'nullable|string',
@@ -101,8 +61,8 @@ class StudentController
             'mother_number' => 'nullable|string',
             'address' => 'nullable|string',
             'school_name' => 'nullable|string',
-            'course_name' => 'nullable|required_if:program_type,computer|string',
-            'course_duration' => 'nullable|required_if:program_type,computer|string',
+            'course_name' => 'nullable|string',
+            'course_duration' => 'nullable|string',
             'notes' => 'nullable|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
@@ -126,8 +86,14 @@ class StudentController
 
         $validated['status'] = $validated['status'] ?? 'active';
         $validated['program_type'] = $validated['program_type'] ?? 'coaching';
+        $validated['class_id'] = $request->boolean('class_not_applicable') ? null : ($validated['class_id'] ?? null);
+        $validated['course_name'] = $request->boolean('course_name_not_applicable') ? null : ($validated['course_name'] ?? null);
+        $validated['course_duration'] = $request->boolean('course_duration_not_applicable') ? null : ($validated['course_duration'] ?? null);
         if ($validated['program_type'] === 'computer') {
             $validated['class_id'] = null;
+        } else {
+            $validated['course_name'] = null;
+            $validated['course_duration'] = null;
         }
 
       $user = User::create([
@@ -213,14 +179,14 @@ class StudentController
             'program_type' => 'required|in:coaching,computer',
             'first_name' => 'required|string',
             'last_name' => 'nullable|string',
-            'class_id' => 'nullable|required_if:program_type,coaching|exists:classes,id',
+            'class_id' => 'nullable|exists:classes,id',
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date',
             'father_name' => 'required|string',
             'mother_name' => 'nullable|string',
             'school_name' => 'nullable|string',
-            'course_name' => 'nullable|required_if:program_type,computer|string',
-            'course_duration' => 'nullable|required_if:program_type,computer|string',
+            'course_name' => 'nullable|string',
+            'course_duration' => 'nullable|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
             'status' => 'nullable|in:active,inactive',
@@ -228,8 +194,15 @@ class StudentController
 
         ]);
 
+        $validated['class_id'] = $request->boolean('class_not_applicable') ? null : ($validated['class_id'] ?? null);
+        $validated['course_name'] = $request->boolean('course_name_not_applicable') ? null : ($validated['course_name'] ?? null);
+        $validated['course_duration'] = $request->boolean('course_duration_not_applicable') ? null : ($validated['course_duration'] ?? null);
+
         if (($validated['program_type'] ?? 'coaching') === 'computer') {
             $validated['class_id'] = null;
+        } else {
+            $validated['course_name'] = null;
+            $validated['course_duration'] = null;
         }
 
         if ($request->hasFile('image')) {
@@ -293,5 +266,428 @@ class StudentController
         Student::onlyTrashed()->findOrFail($id)->restore();
 
         return redirect()->route('students.trash.index')->with('success', 'Student restored successfully');
+    }
+
+    public function export(Request $request)
+    {
+        $students = $this->filteredStudentsQuery($request)->get();
+        $fileName = 'students-'.now()->format('Y-m-d-His').'.csv';
+
+        return response()->streamDownload(function () use ($students) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $this->studentImportHeaders());
+
+            foreach ($students as $student) {
+                fputcsv($handle, [
+                    $student->program_type,
+                    $student->academic_year,
+                    $student->student_id,
+                    $student->admission_number,
+                    optional($student->admission_date)->format('Y-m-d'),
+                    $student->status,
+                    $student->first_name,
+                    $student->last_name,
+                    $student->gender,
+                    optional($student->date_of_birth)->format('Y-m-d'),
+                    $student->class->name ?? '',
+                    $student->class->code ?? '',
+                    $student->course_name,
+                    $student->course_duration,
+                    $student->father_name,
+                    $student->father_number,
+                    $student->mother_name,
+                    $student->mother_number,
+                    $student->contact_number,
+                    $student->email,
+                    $student->school_name,
+                    $student->religion,
+                    $student->category,
+                    $student->address,
+                    $student->username,
+                    '',
+                    $student->notes,
+                ]);
+            }
+
+            fclose($handle);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+        ]);
+    }
+
+    public function downloadTemplate()
+    {
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $this->studentImportHeaders());
+            fputcsv($handle, [
+                'coaching',
+                now()->year.'-'.(now()->year + 1),
+                'STU001',
+                'ADM001',
+                now()->toDateString(),
+                'active',
+                'Rahul',
+                'Sharma',
+                'male',
+                '',
+                'Class 10',
+                'C10',
+                '',
+                '',
+                'Ramesh Sharma',
+                '9876543210',
+                '',
+                '',
+                '9876543210',
+                'rahul@example.com',
+                'Youth School',
+                '',
+                '',
+                'Bhopal',
+                'rahul001',
+                'student123',
+                '',
+            ]);
+            fclose($handle);
+        }, 'student-import-template.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="student-import-template.csv"',
+        ]);
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate([
+            'student_file' => 'required|file|mimes:csv,txt,xlsx|max:5120',
+        ]);
+
+        try {
+            $rows = $this->readStudentImportRows($request->file('student_file'));
+        } catch (\Throwable $e) {
+            return back()->withErrors(['student_file' => $e->getMessage()]);
+        }
+
+        if (count($rows) <= 1) {
+            return back()->withErrors(['student_file' => 'File me import karne ke liye data nahi mila.']);
+        }
+
+        $headers = array_map(fn ($header) => Str::snake(trim((string) $header)), array_shift($rows));
+        $created = 0;
+        $updated = 0;
+        $skipped = [];
+
+        DB::transaction(function () use ($rows, $headers, &$created, &$updated, &$skipped) {
+            foreach ($rows as $index => $row) {
+                $rowNumber = $index + 2;
+                $data = $this->normalizeStudentImportRow($headers, $row);
+
+                if (! array_filter($data)) {
+                    continue;
+                }
+
+                foreach (['first_name', 'father_name', 'contact_number'] as $field) {
+                    if (empty($data[$field])) {
+                        $skipped[] = 'Row '.$rowNumber.': '.$field.' missing';
+                        continue 2;
+                    }
+                }
+
+                $programType = in_array(($data['program_type'] ?? 'coaching'), ['coaching', 'computer'])
+                    ? $data['program_type']
+                    : 'coaching';
+                $classId = $programType === 'coaching' ? $this->resolveClassId($data) : null;
+                $studentId = $data['student_id'] ?: 'STU'.now()->format('Ymd').Str::upper(Str::random(5));
+                $admissionNumber = $data['admission_number'] ?: 'ADM'.now()->format('Ymd').Str::upper(Str::random(5));
+                $username = $data['username'] ?: Str::slug($data['first_name'].$studentId, '');
+                $password = $data['password'] ?: 'student123';
+
+                $student = Student::where('username', $username)
+                    ->orWhere('student_id', $studentId)
+                    ->orWhere('admission_number', $admissionNumber)
+                    ->first();
+
+                if (! $student && User::where('username', $username)->where('role', '!=', 'student')->exists()) {
+                    $skipped[] = 'Row '.$rowNumber.': username already used by non-student user';
+                    continue;
+                }
+
+                $user = $student?->user ?: User::where('username', $username)->first();
+                $userData = [
+                    'name' => trim($data['first_name'].' '.($data['last_name'] ?? '')),
+                    'username' => $username,
+                    'phone' => $data['contact_number'],
+                    'role' => 'student',
+                    'status' => ($data['status'] ?? 'active') === 'active' ? 1 : 0,
+                ];
+
+                if (! $user) {
+                    $userData['password'] = $password;
+                    $user = User::create($userData);
+                } else {
+                    if (! empty($data['password'])) {
+                        $userData['password'] = $password;
+                    }
+                    $user->update($userData);
+                }
+
+                $studentData = [
+                    'user_id' => $user->id,
+                    'academic_year' => $data['academic_year'] ?: now()->year.'-'.(now()->year + 1),
+                    'student_id' => $studentId,
+                    'admission_number' => $admissionNumber,
+                    'admission_date' => $this->parseImportDate($data['admission_date'] ?? null) ?: now()->toDateString(),
+                    'status' => in_array(($data['status'] ?? 'active'), ['active', 'inactive']) ? $data['status'] : 'active',
+                    'program_type' => $programType,
+                    'first_name' => $data['first_name'],
+                    'last_name' => $data['last_name'] ?? null,
+                    'class_id' => $classId,
+                    'gender' => in_array(($data['gender'] ?? 'other'), ['male', 'female', 'other']) ? $data['gender'] : 'other',
+                    'date_of_birth' => $this->parseImportDate($data['date_of_birth'] ?? null),
+                    'religion' => $data['religion'] ?? null,
+                    'category' => $data['category'] ?? null,
+                    'father_name' => $data['father_name'],
+                    'father_number' => $data['father_number'] ?? null,
+                    'mother_name' => $data['mother_name'] ?? null,
+                    'mother_number' => $data['mother_number'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'school_name' => $data['school_name'] ?? null,
+                    'course_name' => $programType === 'computer' ? ($data['course_name'] ?? null) : null,
+                    'course_duration' => $programType === 'computer' ? ($data['course_duration'] ?? null) : null,
+                    'contact_number' => $data['contact_number'],
+                    'email' => $data['email'] ?? null,
+                    'username' => $username,
+                    'notes' => $data['notes'] ?? null,
+                ];
+
+                if (! $student) {
+                    $studentData['password'] = $password;
+                    Student::create($studentData);
+                    $created++;
+                } else {
+                    if (! empty($data['password'])) {
+                        $studentData['password'] = $password;
+                    }
+                    $student->update($studentData);
+                    $updated++;
+                }
+            }
+        });
+
+        $message = 'Import complete. Created: '.$created.', Updated: '.$updated;
+        if ($skipped) {
+            $message .= ', Skipped: '.count($skipped).' ('.implode(' | ', array_slice($skipped, 0, 5)).')';
+        }
+
+        return redirect()->route('students.index')->with('success', $message);
+    }
+
+    private function filteredStudentsQuery(Request $request)
+    {
+        $programType = $request->get('program_type', 'coaching');
+
+        $query = Student::with('class')
+            ->where(function ($q) {
+                $q->whereNull('user_id')
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('role', 'student'));
+            });
+
+        if (in_array($programType, ['coaching', 'computer'])) {
+            $query->where('program_type', $programType);
+        }
+
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('first_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('father_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('admission_number', 'like', '%'.$request->search.'%');
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('class_id')) {
+            $query->where('class_id', $request->class_id);
+        }
+
+        $sortBy = $request->get('sort_by', 'created_at');
+        $order = $request->get('order', 'desc');
+
+        if (! in_array($sortBy, ['created_at', 'first_name', 'admission_number'])) {
+            $sortBy = 'created_at';
+        }
+
+        if (! in_array($order, ['asc', 'desc'])) {
+            $order = 'desc';
+        }
+
+        return $query->orderBy($sortBy, $order);
+    }
+
+    private function studentImportHeaders(): array
+    {
+        return [
+            'program_type', 'academic_year', 'student_id', 'admission_number', 'admission_date',
+            'status', 'first_name', 'last_name', 'gender', 'date_of_birth', 'class_name',
+            'class_code', 'course_name', 'course_duration', 'father_name', 'father_number',
+            'mother_name', 'mother_number', 'contact_number', 'email', 'school_name',
+            'religion', 'category', 'address', 'username', 'password', 'notes',
+        ];
+    }
+
+    private function normalizeStudentImportRow(array $headers, array $row): array
+    {
+        $data = [];
+
+        foreach ($headers as $index => $header) {
+            $data[$header] = trim((string) ($row[$index] ?? ''));
+        }
+
+        foreach (['program_type', 'status', 'gender'] as $field) {
+            if (isset($data[$field])) {
+                $data[$field] = strtolower($data[$field]);
+            }
+        }
+
+        return $data;
+    }
+
+    private function resolveClassId(array $data): ?int
+    {
+        if (! empty($data['class_code'])) {
+            $class = ClassModel::where('code', $data['class_code'])->first();
+            if ($class) {
+                return $class->id;
+            }
+        }
+
+        if (! empty($data['class_name'])) {
+            return ClassModel::firstOrCreate(
+                ['name' => $data['class_name']],
+                [
+                    'code' => $data['class_code'] ?: null,
+                    'academic_year' => $data['academic_year'] ?: now()->year.'-'.(now()->year + 1),
+                    'is_active' => true,
+                ]
+            )->id;
+        }
+
+        return null;
+    }
+
+    private function parseImportDate(?string $value): ?string
+    {
+        if (! $value) {
+            return null;
+        }
+
+        if (is_numeric($value)) {
+            return Carbon::createFromDate(1899, 12, 30)->addDays((int) $value)->toDateString();
+        }
+
+        try {
+            return Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function readStudentImportRows($file): array
+    {
+        if (strtolower($file->getClientOriginalExtension()) === 'xlsx') {
+            return $this->readXlsxRows($file->getRealPath());
+        }
+
+        $path = $file->getRealPath();
+        $firstLineHandle = fopen($path, 'r');
+        $firstLine = (string) fgets($firstLineHandle);
+        fclose($firstLineHandle);
+        $delimiter = str_contains($firstLine, "\t") ? "\t" : (substr_count($firstLine, ';') > substr_count($firstLine, ',') ? ';' : ',');
+        $rows = [];
+        $handle = fopen($path, 'r');
+
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+            $rows[] = $row;
+        }
+
+        fclose($handle);
+
+        return $rows;
+    }
+
+    private function readXlsxRows(string $path): array
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            throw new \RuntimeException('XLSX import requires ZipArchive. Please upload CSV.');
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) {
+            throw new \RuntimeException('Unable to read XLSX file. Please upload CSV.');
+        }
+
+        $sharedStrings = [];
+        $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+        if ($sharedXml !== false) {
+            $shared = simplexml_load_string($sharedXml);
+            foreach ($shared->si as $item) {
+                $parts = [];
+                if (isset($item->t)) {
+                    $parts[] = (string) $item->t;
+                }
+                foreach ($item->r ?? [] as $run) {
+                    $parts[] = (string) $run->t;
+                }
+                $sharedStrings[] = implode('', $parts);
+            }
+        }
+
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        if ($sheetXml === false) {
+            throw new \RuntimeException('First worksheet not found in XLSX.');
+        }
+
+        $sheet = simplexml_load_string($sheetXml);
+        $rows = [];
+
+        foreach ($sheet->sheetData->row as $row) {
+            $values = [];
+            foreach ($row->c as $cell) {
+                $columnIndex = $this->excelColumnIndex(preg_replace('/\d+/', '', (string) $cell['r']));
+                while (count($values) < $columnIndex) {
+                    $values[] = '';
+                }
+
+                $value = (string) $cell->v;
+                if ((string) $cell['t'] === 's') {
+                    $value = $sharedStrings[(int) $value] ?? '';
+                } elseif ((string) $cell['t'] === 'inlineStr') {
+                    $value = (string) $cell->is->t;
+                }
+
+                $values[] = $value;
+            }
+            $rows[] = $values;
+        }
+
+        return $rows;
+    }
+
+    private function excelColumnIndex(string $letters): int
+    {
+        $index = 0;
+        foreach (str_split($letters) as $letter) {
+            $index = ($index * 26) + (ord(strtoupper($letter)) - 64);
+        }
+
+        return max(1, $index) - 1;
     }
 }

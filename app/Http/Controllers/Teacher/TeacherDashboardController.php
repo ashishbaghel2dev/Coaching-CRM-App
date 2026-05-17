@@ -253,10 +253,22 @@ class TeacherDashboardController extends Controller
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'You can mark attendance only for assigned students.');
 
         foreach ($request->attendance as $studentId => $status) {
+            $student = Student::find($studentId);
             Attendance::updateOrCreate(
                 ['student_id' => $studentId, 'date' => $request->date],
                 ['status' => $status]
             );
+
+            if ($student?->user_id) {
+                AppNotification::create([
+                    'user_id' => $student->user_id,
+                    'role' => 'student',
+                    'type' => 'attendance',
+                    'title' => 'Attendance updated',
+                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance '.$teacher->name.' ne laga di hai.',
+                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
+                ]);
+            }
         }
 
         User::where('role', 'admin')->get()->each(function ($admin) use ($teacher, $request) {

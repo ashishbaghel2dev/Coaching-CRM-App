@@ -13,6 +13,14 @@
                 data-bs-placement="top" title="Add New Student">
                 <i class="fa-solid fa-user-plus"></i>
             </a>
+            <a href="{{ route('students.import.form') }}" class="fee-btn text-decoration-none" data-bs-toggle="tooltip"
+                data-bs-placement="top" title="Import Students">
+                <i class="fa-solid fa-file-import"></i>
+            </a>
+            <a href="{{ route('students.export', request()->query()) }}" class="fee-btn text-decoration-none" data-bs-toggle="tooltip"
+                data-bs-placement="top" title="Export Students">
+                <i class="fa-solid fa-file-export"></i>
+            </a>
             <div class="dropdown">
                 <button class="fee-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fa fa-filter me-1"></i> Filters

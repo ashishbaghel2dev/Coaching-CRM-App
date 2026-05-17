@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\AppNotification;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
@@ -144,7 +145,8 @@ class StudentFeeController
             'status' => 'required|in:paid,unpaid,partial',
         ]);
 
-        StudentFee::create($validated);
+        $fee = StudentFee::create($validated);
+        $this->notifyStudentFee($fee, 'Fees added', 'Tumhari fees update ho chuki hai.');
 
         return redirect()->back()->with('success', 'Fee added successfully');
     }
@@ -187,7 +189,7 @@ class StudentFeeController
         ]);
 
         foreach ($request->student_ids as $studentId) {
-            StudentFee::create([
+            $fee = StudentFee::create([
                 'student_id' => $studentId,
                 'fees_group' => $request->fees_group,
                 'fees_type' => $request->fees_type,
@@ -199,6 +201,7 @@ class StudentFeeController
                 'payment_reference' => $request->payment_reference,
                 'status' => $request->status,
             ]);
+            $this->notifyStudentFee($fee, 'Fees assigned', 'Tumhari fees update ho chuki hai.');
         }
 
         return back()->with('success', 'Fees assigned to selected students');
@@ -247,7 +250,10 @@ public function edit($id)
         ]);
 
         $fee = StudentFee::findOrFail($id);
+        $oldStatus = $fee->status;
         $fee->update($validated);
+        $title = $oldStatus !== $fee->status ? 'Fees status updated' : 'Fees updated';
+        $this->notifyStudentFee($fee->fresh('student'), $title, 'Tumhari fees update ho chuki hai.');
 
         return redirect()->route('fees.index')
             ->with('success', 'Fee updated successfully');
@@ -305,5 +311,23 @@ public function showtrashfees()
         $student = Student::with('fees')->findOrFail($studentId);
 
         return view('fees.student-fees', compact('student'));
+    }
+
+    private function notifyStudentFee(StudentFee $fee, string $title, string $message): void
+    {
+        $fee->loadMissing('student');
+
+        if (! $fee->student?->user_id) {
+            return;
+        }
+
+        AppNotification::create([
+            'user_id' => $fee->student->user_id,
+            'role' => 'student',
+            'type' => 'fee',
+            'title' => $title,
+            'message' => $message.' Amount: ₹'.number_format((float) $fee->amount, 0).', status: '.ucfirst($fee->status).'.',
+            'action_url' => route('student.fees', ['status' => $fee->status]),
+        ]);
     }
 }

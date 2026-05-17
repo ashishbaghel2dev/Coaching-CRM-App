@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Models\AppNotification;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\Attendance;
 use App\Models\TimeSlot;
+use App\Models\User;
 use Carbon\Carbon;
 
 class AttendanceController 
@@ -183,11 +185,34 @@ class AttendanceController
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Computer attendance can be saved only for selected course or time slot students.');
 
         foreach ($request->attendance as $studentId => $status) {
+            $student = Student::find($studentId);
             Attendance::updateOrCreate(
                 ['student_id' => $studentId, 'date' => $request->date],
                 ['status' => $status]
             );
+
+            if ($student?->user_id) {
+                AppNotification::create([
+                    'user_id' => $student->user_id,
+                    'role' => 'student',
+                    'type' => 'attendance',
+                    'title' => 'Attendance updated',
+                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance lag chuki hai.',
+                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
+                ]);
+            }
         }
+
+        User::where('role', 'admin')->get()->each(function ($admin) use ($request) {
+            AppNotification::create([
+                'user_id' => $admin->id,
+                'role' => 'admin',
+                'type' => 'attendance',
+                'title' => 'Computer attendance saved',
+                'message' => 'Computer attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
+                'action_url' => route('attendance.computer.index', ['date' => $request->date]),
+            ]);
+        });
 
         return redirect()
             ->route('attendance.computer.create', [
@@ -230,6 +255,7 @@ class AttendanceController
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Attendance can be saved only for selected class or time slot students.');
 
         foreach ($request->attendance as $student_id => $status) {
+            $student = Student::find($student_id);
             Attendance::updateOrCreate(
                 [
                     'student_id' => $student_id,
@@ -239,7 +265,29 @@ class AttendanceController
                     'status' => $status
                 ]
             );
+
+            if ($student?->user_id) {
+                AppNotification::create([
+                    'user_id' => $student->user_id,
+                    'role' => 'student',
+                    'type' => 'attendance',
+                    'title' => 'Attendance updated',
+                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance lag chuki hai.',
+                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
+                ]);
+            }
         }
+
+        User::where('role', 'admin')->get()->each(function ($admin) use ($request) {
+            AppNotification::create([
+                'user_id' => $admin->id,
+                'role' => 'admin',
+                'type' => 'attendance',
+                'title' => 'Coaching attendance saved',
+                'message' => 'Coaching attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
+                'action_url' => route('attendance.index', ['date' => $request->date]),
+            ]);
+        });
 
         return redirect()
             ->route('attendance.create', [

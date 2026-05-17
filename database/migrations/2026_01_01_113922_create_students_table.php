@@ -42,10 +42,8 @@ return new class extends Migration
             $table->string('mother_name');
             $table->string('mother_number')->nullable();
 
-            // Foreign Keys
-            $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+            // Class is optional for computer students. Keep this unconstrained so fresh migrations do not depend on table order.
+            $table->foreignId('class_id')->nullable();
 
             $table->string('address')->nullable();
 
