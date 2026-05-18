@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Hash;
 
 class Student extends Model
 {
@@ -47,8 +48,8 @@ class Student extends Model
 
     protected $casts = [
         'admission_date' => 'date',
-        'date_of_birth'  => 'date',
-        'deleted_at'     => 'datetime', // ✅ optional but good
+        'date_of_birth' => 'date',
+        'deleted_at' => 'datetime', // ✅ optional but good
     ];
 
     // =========================
@@ -77,36 +78,37 @@ class Student extends Model
     // Full name accessor
     public function getFullNameAttribute()
     {
-        return trim($this->first_name . ' ' . $this->last_name);
+        return trim($this->first_name.' '.$this->last_name);
     }
 
     // Auto hash password
     public function setPasswordAttribute($value)
     {
-        if (!empty($value)) {
-            $this->attributes['password'] = bcrypt($value);
+        if (! empty($value)) {
+            $this->attributes['password'] = Hash::needsRehash($value)
+                ? Hash::make($value)
+                : $value;
         }
     }
 
-     public function bills()
+    public function bills()
     {
         return $this->hasMany(StudentBill::class);
     }
-    
+
     public function invoices()
-{
-    return $this->hasMany(Invoice::class);
-}
+    {
+        return $this->hasMany(Invoice::class);
+    }
 
-public function timetables()
-{
-    return $this->belongsToMany(Timetable::class, 'student_timetable');
-}
+    public function timetables()
+    {
+        return $this->belongsToMany(Timetable::class, 'student_timetable');
+    }
 
-public function assignedTeachers()
-{
-    return $this->belongsToMany(Teacher::class, 'teacher_student_access', 'student_id', 'teacher_id')
-        ->withTimestamps();
-}
-
+    public function assignedTeachers()
+    {
+        return $this->belongsToMany(Teacher::class, 'teacher_student_access', 'student_id', 'teacher_id')
+            ->withTimestamps();
+    }
 }

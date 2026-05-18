@@ -6,9 +6,9 @@
 
 @section('content')
 @php
-    $totalFees = $fees->sum('amount');
-    $paidFees = $fees->where('status', 'paid')->sum('amount');
-    $pendingFees = $fees->where('status', 'unpaid')->sum('amount');
+    $totalFees = (float) ($feeSummary->total_fees ?? 0);
+    $paidFees = (float) ($feeSummary->paid_fees ?? 0);
+    $pendingFees = (float) ($feeSummary->pending_fees ?? 0);
     $presentCount = $attendanceSummary['p'] ?? 0;
     $absentCount = $attendanceSummary['a'] ?? 0;
     $leaveCount = $attendanceSummary['l'] ?? 0;

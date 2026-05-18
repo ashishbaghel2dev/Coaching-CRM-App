@@ -30,8 +30,17 @@ class StudentPortalController extends Controller
     public function dashboard()
     {
         $student = $this->currentStudent();
-        $fees = $student->fees()->latest()->get();
-        $recentFees = $fees->take(5);
+        $feeSummary = $student->fees()
+            ->selectRaw("
+                COALESCE(SUM(amount), 0) as total_fees,
+                COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) as paid_fees,
+                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN amount ELSE 0 END), 0) as pending_fees
+            ")
+            ->first();
+        $recentFees = $student->fees()
+            ->latest()
+            ->limit(5)
+            ->get(['id', 'student_id', 'fees_of_month', 'amount', 'status', 'created_at']);
         $attendanceSummary = Attendance::where('student_id', $student->id)
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
@@ -49,18 +58,18 @@ class StudentPortalController extends Controller
             ->get();
 
         $notifications = AppNotification::where(function ($query) {
-                $query->where('user_id', Auth::user()->id)
-                    ->orWhere(function ($roleQuery) {
-                        $roleQuery->whereNull('user_id')->where('role', 'student');
-                    });
-            })
+            $query->where('user_id', Auth::user()->id)
+                ->orWhere(function ($roleQuery) {
+                    $roleQuery->whereNull('user_id')->where('role', 'student');
+                });
+        })
             ->latest()
             ->limit(6)
             ->get();
 
         return view('student.dashboard.index', compact(
             'student',
-            'fees',
+            'feeSummary',
             'recentFees',
             'attendanceSummary',
             'upcomingTimetables',

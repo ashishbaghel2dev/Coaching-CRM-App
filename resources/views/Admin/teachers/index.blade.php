@@ -10,6 +10,9 @@
             <a href="{{ route('teachers.create') }}" class="fee-btn text-decoration-none">
                 <i class="fa-solid fa-user-plus"></i> Add Teacher
             </a>
+            <a href="{{ route('teachers.trash.index') }}" class="login-detail-btn text-decoration-none">
+                <i class="fa-solid fa-trash"></i> Trash
+            </a>
         </div>
     </div>
 
@@ -89,6 +92,13 @@
                             <td>
                                 <a href="{{ route('teachers.show', $teacher) }}" class="login-detail-btn">View</a>
                                 <a href="{{ route('teachers.edit', $teacher) }}" class="edit-btn">Edit</a>
+                                <form action="{{ route('teachers.trash', $teacher) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="delete-btn" onclick="return confirm('Move this teacher to trash?')">
+                                        Trash
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @empty

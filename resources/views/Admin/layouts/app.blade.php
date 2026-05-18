@@ -14,6 +14,7 @@
 </head>
 <body class="font">
 
+@include('shared.toasts')
 
 <div class="content-wrapper" id="layout">
    @include('admin.partials.sidebar')
@@ -47,9 +48,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleBtn = document.getElementById('toggleBtn');
     const layout = document.getElementById('layout');
 
-    toggleBtn.addEventListener('click', () => {
-        layout.classList.toggle('full-main');
-    });
+    if (toggleBtn && layout) {
+        toggleBtn.addEventListener('click', () => {
+            layout.classList.toggle('full-main');
+        });
+    }
 </script>
 <script>
     document.querySelectorAll('.accordion-header').forEach(button => {

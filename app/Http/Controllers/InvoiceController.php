@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Spatie\LaravelPdf\Facades\Pdf;
-use Spatie\Browsershot\Browsershot;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
@@ -26,10 +25,7 @@ public function previewBill($id)
 {
     $invoice = $this->getInvoiceData($id);
 
-    return Pdf::view('bills.invoice', [
-        'invoice' => $invoice
-    ])
-    ->format('A4')
+    return $this->invoicePdf($invoice)
     ->name('Bill-'.$invoice['invoice_no'].'.pdf')
     ->inline(); // Preview
 }
@@ -38,10 +34,7 @@ public function downloadBill($id)
 {
     $invoice = $this->getInvoiceData($id);
 
-    return Pdf::view('bills.invoice', [
-        'invoice' => $invoice
-    ])
-    ->format('A4')
+    return $this->invoicePdf($invoice)
     ->name('Bill-'.$invoice['invoice_no'].'.pdf')
     ->download(); // Download
 }
@@ -106,10 +99,7 @@ public function generateMultipleBills(Request $request)
 
         $fileName = 'Bill-'.$invoice['invoice_no'].'.pdf';
 
-        Pdf::view('bills.invoice', [
-            'invoice' => $invoice
-        ])
-        ->format('A4')
+        $this->invoicePdf($invoice)
         ->disk('public')
         ->save('bills/'.$fileName);
 
@@ -256,6 +246,15 @@ private function getInvoiceData($id, $saveInvoice = false)
         'total_in_words' => $amountInWords,
         'invoice_date'   => now()->format('d-m-Y'),
     ];
+}
+
+private function invoicePdf(array $invoice)
+{
+    return Pdf::view('bills.invoice', [
+        'invoice' => $invoice,
+    ])
+        ->driver('dompdf')
+        ->format('A4');
 }
 
 

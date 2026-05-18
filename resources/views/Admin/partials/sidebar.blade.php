@@ -110,7 +110,8 @@
             </button>
 
             <ul class="submenu">
-                <li><a href="#">General</a></li>
+                <li><a href="{{ route('admin.profile.edit') }}">Admin Profile</a></li>
+                <li><a href="{{ route('admin.credentials.index') }}">Account Credentials</a></li>
                 <li><a href="{{ route('status.index') }}">Status Management</a></li>
             </ul>
         </li>

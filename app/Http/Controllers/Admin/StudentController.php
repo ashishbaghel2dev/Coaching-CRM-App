@@ -5,23 +5,40 @@ namespace App\Http\Controllers\Admin;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use App\Models\User;
-
-
-
+use Illuminate\Validation\Rule;
 
 class StudentController
 {
     public function index(Request $request)
     {
-        $students = $this->filteredStudentsQuery($request)->paginate(8);
+        $students = $this->filteredStudentsQuery($request)
+            ->select([
+                'id',
+                'admission_number',
+                'student_id',
+                'admission_date',
+                'status',
+                'program_type',
+                'first_name',
+                'last_name',
+                'class_id',
+                'contact_number',
+                'father_name',
+                'father_number',
+                'course_name',
+                'course_duration',
+                'image',
+            ])
+            ->paginate(8);
 
         // Dropdown data
-        $classes = ClassModel::all();
+        $classes = ClassModel::orderBy('name')->get(['id', 'name']);
+
         return view('admin.students.index', compact(
             'students',
             'classes'
@@ -30,7 +47,7 @@ class StudentController
 
     public function create()
     {
-        $classes = ClassModel::all();
+        $classes = ClassModel::orderBy('name')->get(['id', 'name']);
 
         return view('admin.students.create', compact('classes'));
     }
@@ -66,7 +83,12 @@ class StudentController
             'notes' => 'nullable|string',
             'contact_number' => 'required|string',
             'email' => 'nullable|email',
-            'username' => 'required|unique:students,username',
+            'username' => [
+                'required',
+                'string',
+                Rule::unique('students', 'username'),
+                Rule::unique('users', 'username'),
+            ],
             'password' => 'required|min:6',
             'status' => 'nullable|in:active,inactive',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
@@ -96,18 +118,21 @@ class StudentController
             $validated['course_duration'] = null;
         }
 
-      $user = User::create([
-    'name' => $validated['first_name'] . ' ' . $validated['last_name'],
-    'username' => $validated['username'],
-    'phone' => $validated['contact_number'],
-    'password' => $validated['password'],
-    'role' => 'student',
-    'status' => $validated['status'] === 'active' ? 1 : 0,
-]);
+        DB::transaction(function () use (&$validated) {
+            $user = User::create([
+                'name' => trim($validated['first_name'].' '.($validated['last_name'] ?? '')),
+                'username' => $validated['username'],
+                'phone' => $validated['contact_number'],
+                'password' => $validated['password'],
+                'role' => 'student',
+                'status' => $validated['status'] === 'active' ? 1 : 0,
+            ]);
 
-        $validated['user_id'] = $user->id;
+            $validated['user_id'] = $user->id;
+            $validated['password'] = $user->password;
 
-        Student::create($validated);
+            Student::create($validated);
+        });
 
         return redirect()->route('students.index', ['program_type' => $validated['program_type']])
             ->with('success', 'Student created successfully');
@@ -162,7 +187,7 @@ class StudentController
     public function edit($id)
     {
         $student = Student::findOrFail($id);
-        $classes = ClassModel::all();
+        $classes = ClassModel::orderBy('name')->get(['id', 'name']);
 
         return view('admin.students.edit', compact('student', 'classes'));
     }
@@ -392,6 +417,7 @@ class StudentController
                 foreach (['first_name', 'father_name', 'contact_number'] as $field) {
                     if (empty($data[$field])) {
                         $skipped[] = 'Row '.$rowNumber.': '.$field.' missing';
+
                         continue 2;
                     }
                 }
@@ -412,6 +438,7 @@ class StudentController
 
                 if (! $student && User::where('username', $username)->where('role', '!=', 'student')->exists()) {
                     $skipped[] = 'Row '.$rowNumber.': username already used by non-student user';
+
                     continue;
                 }
 
@@ -464,12 +491,12 @@ class StudentController
                 ];
 
                 if (! $student) {
-                    $studentData['password'] = $password;
+                    $studentData['password'] = $user->password;
                     Student::create($studentData);
                     $created++;
                 } else {
                     if (! empty($data['password'])) {
-                        $studentData['password'] = $password;
+                        $studentData['password'] = $user->password;
                     }
                     $student->update($studentData);
                     $updated++;
@@ -489,7 +516,7 @@ class StudentController
     {
         $programType = $request->get('program_type', 'coaching');
 
-        $query = Student::with('class')
+        $query = Student::with('class:id,name,code')
             ->where(function ($q) {
                 $q->whereNull('user_id')
                     ->orWhereHas('user', fn ($userQuery) => $userQuery->where('role', 'student'));
@@ -501,10 +528,22 @@ class StudentController
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('first_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('father_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('admission_number', 'like', '%'.$request->search.'%');
+                $search = trim((string) $request->search);
+                $prefixSearch = $search.'%';
+                $containsSearch = '%'.$search.'%';
+
+                $q->where('admission_number', $search)
+                    ->orWhere('student_id', $search)
+                    ->orWhere('contact_number', $search)
+                    ->orWhere('first_name', 'like', $prefixSearch)
+                    ->orWhere('last_name', 'like', $prefixSearch)
+                    ->orWhere('father_name', 'like', $prefixSearch)
+                    ->orWhere('course_name', 'like', $prefixSearch)
+                    ->orWhere('first_name', 'like', $containsSearch)
+                    ->orWhere('last_name', 'like', $containsSearch)
+                    ->orWhere('father_name', 'like', $containsSearch)
+                    ->orWhere('admission_number', 'like', $containsSearch)
+                    ->orWhere('student_id', 'like', $containsSearch);
             });
         }
 
@@ -627,7 +666,7 @@ class StudentController
             throw new \RuntimeException('XLSX import requires ZipArchive. Please upload CSV.');
         }
 
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($path) !== true) {
             throw new \RuntimeException('Unable to read XLSX file. Please upload CSV.');
         }

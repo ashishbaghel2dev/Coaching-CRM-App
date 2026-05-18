@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\AppNotification;
+use App\Models\Attendance;
 use App\Models\ClassModel;
 use App\Models\Student;
-use App\Models\Attendance;
 use App\Models\TimeSlot;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
-class AttendanceController 
+class AttendanceController
 {
     public function index(Request $request)
     {
@@ -37,6 +38,7 @@ class AttendanceController
             ->withQueryString();
 
         $classes = ClassModel::all();
+
         return view('admin.attendance.index', compact('attendances', 'classes'));
     }
 
@@ -184,35 +186,26 @@ class AttendanceController
         $submittedStudentIds = array_map('intval', array_keys($request->attendance));
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Computer attendance can be saved only for selected course or time slot students.');
 
-        foreach ($request->attendance as $studentId => $status) {
-            $student = Student::find($studentId);
-            Attendance::updateOrCreate(
-                ['student_id' => $studentId, 'date' => $request->date],
-                ['status' => $status]
-            );
+        $this->saveAttendanceRows(
+            $request->attendance,
+            $request->date,
+            'Your attendance for '.Carbon::parse($request->date)->format('d M Y').' has been marked.'
+        );
 
-            if ($student?->user_id) {
-                AppNotification::create([
-                    'user_id' => $student->user_id,
-                    'role' => 'student',
-                    'type' => 'attendance',
-                    'title' => 'Attendance updated',
-                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance lag chuki hai.',
-                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
-                ]);
-            }
+        $adminNotifications = User::where('role', 'admin')->get(['id'])->map(fn ($admin) => [
+            'user_id' => $admin->id,
+            'role' => 'admin',
+            'type' => 'attendance',
+            'title' => 'Computer attendance saved',
+            'message' => 'Computer attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
+            'action_url' => route('attendance.computer.index', ['date' => $request->date]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all();
+
+        if ($adminNotifications) {
+            AppNotification::insert($adminNotifications);
         }
-
-        User::where('role', 'admin')->get()->each(function ($admin) use ($request) {
-            AppNotification::create([
-                'user_id' => $admin->id,
-                'role' => 'admin',
-                'type' => 'attendance',
-                'title' => 'Computer attendance saved',
-                'message' => 'Computer attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
-                'action_url' => route('attendance.computer.index', ['date' => $request->date]),
-            ]);
-        });
 
         return redirect()
             ->route('attendance.computer.create', [
@@ -222,9 +215,6 @@ class AttendanceController
             ])
             ->with('success', 'Computer attendance saved successfully');
     }
-
-
-
 
     // Store Attendance
     public function store(Request $request)
@@ -254,40 +244,26 @@ class AttendanceController
         $submittedStudentIds = array_map('intval', array_keys($request->attendance));
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'Attendance can be saved only for selected class or time slot students.');
 
-        foreach ($request->attendance as $student_id => $status) {
-            $student = Student::find($student_id);
-            Attendance::updateOrCreate(
-                [
-                    'student_id' => $student_id,
-                    'date' => $request->date
-                ],
-                [
-                    'status' => $status
-                ]
-            );
+        $this->saveAttendanceRows(
+            $request->attendance,
+            $request->date,
+            'Your attendance for '.Carbon::parse($request->date)->format('d M Y').' has been marked.'
+        );
 
-            if ($student?->user_id) {
-                AppNotification::create([
-                    'user_id' => $student->user_id,
-                    'role' => 'student',
-                    'type' => 'attendance',
-                    'title' => 'Attendance updated',
-                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance lag chuki hai.',
-                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
-                ]);
-            }
+        $adminNotifications = User::where('role', 'admin')->get(['id'])->map(fn ($admin) => [
+            'user_id' => $admin->id,
+            'role' => 'admin',
+            'type' => 'attendance',
+            'title' => 'Coaching attendance saved',
+            'message' => 'Coaching attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
+            'action_url' => route('attendance.index', ['date' => $request->date]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all();
+
+        if ($adminNotifications) {
+            AppNotification::insert($adminNotifications);
         }
-
-        User::where('role', 'admin')->get()->each(function ($admin) use ($request) {
-            AppNotification::create([
-                'user_id' => $admin->id,
-                'role' => 'admin',
-                'type' => 'attendance',
-                'title' => 'Coaching attendance saved',
-                'message' => 'Coaching attendance saved for '.Carbon::parse($request->date)->format('d M Y').'.',
-                'action_url' => route('attendance.index', ['date' => $request->date]),
-            ]);
-        });
 
         return redirect()
             ->route('attendance.create', [
@@ -296,5 +272,51 @@ class AttendanceController
                 'time_slot_id' => $request->time_slot_id,
             ])
             ->with('success', 'Attendance Saved Successfully');
+    }
+
+    private function saveAttendanceRows(array $attendance, string $date, string $studentMessage): void
+    {
+        $now = now();
+        $studentIds = array_map('intval', array_keys($attendance));
+        $students = Student::whereIn('id', $studentIds)->get(['id', 'user_id'])->keyBy('id');
+
+        $attendanceRows = collect($attendance)->map(fn ($status, $studentId) => [
+            'student_id' => (int) $studentId,
+            'date' => $date,
+            'status' => $status,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->values()->all();
+
+        $notificationRows = collect($attendance)->map(function ($status, $studentId) use ($students, $studentMessage, $date, $now) {
+            $student = $students->get((int) $studentId);
+
+            if (! $student?->user_id) {
+                return null;
+            }
+
+            return [
+                'user_id' => $student->user_id,
+                'role' => 'student',
+                'type' => 'attendance',
+                'title' => 'Attendance updated',
+                'message' => $studentMessage,
+                'action_url' => route('student.attendance', ['from' => $date, 'to' => $date]),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        })->filter()->values()->all();
+
+        DB::transaction(function () use ($attendanceRows, $notificationRows) {
+            Attendance::upsert(
+                $attendanceRows,
+                ['student_id', 'date'],
+                ['status', 'updated_at']
+            );
+
+            if ($notificationRows) {
+                AppNotification::insert($notificationRows);
+            }
+        });
     }
 }

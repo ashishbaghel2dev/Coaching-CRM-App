@@ -7,6 +7,8 @@
 </head>
 <body>
 
+@include('shared.toasts')
+
 @include('Frontend.includes.header')
 
 

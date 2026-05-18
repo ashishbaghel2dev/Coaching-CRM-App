@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
-use App\Models\Attendance;
 use App\Models\AppNotification;
+use App\Models\Attendance;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\Teacher;
@@ -13,6 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class TeacherDashboardController extends Controller
 {
@@ -79,19 +80,19 @@ class TeacherDashboardController extends Controller
 
         $notifications = $notifications->merge(
             AppNotification::where(function ($query) use ($teacher) {
-                    $query->where('user_id', $teacher->user_id)
-                        ->orWhere('role', 'teacher');
-                })
+                $query->where('user_id', $teacher->user_id)
+                    ->orWhere('role', 'teacher');
+            })
                 ->latest()
                 ->limit(6)
                 ->get()
                 ->map(fn ($notification) => [
-                    'type' => $notification->type,
-                    'title' => $notification->title,
-                    'message' => $notification->message,
-                    'action_url' => $notification->action_url,
-                    'created_at' => $notification->created_at,
-                ])
+                'type' => $notification->type,
+                'title' => $notification->title,
+                'message' => $notification->message,
+                'action_url' => $notification->action_url,
+                'created_at' => $notification->created_at,
+            ])
         )->take(8);
 
         return view('teacher.dashboard.index', compact(
@@ -126,8 +127,8 @@ class TeacherDashboardController extends Controller
             $studentsQuery
                 ->withSum(['fees as pending_fees_sum' => fn ($query) => $query->where('status', 'unpaid')], 'amount')
                 ->when($request->filled('fee_status') && $request->fee_status === 'pending', function ($query) {
-                $query->whereHas('fees', fn ($feeQuery) => $feeQuery->where('status', 'unpaid'));
-            });
+                    $query->whereHas('fees', fn ($feeQuery) => $feeQuery->where('status', 'unpaid'));
+                });
         }
 
         $students = $studentsQuery
@@ -252,35 +253,26 @@ class TeacherDashboardController extends Controller
         $submittedStudentIds = array_map('intval', array_keys($request->attendance));
         abort_if(count(array_diff($submittedStudentIds, $allowedStudentIds)) > 0, 403, 'You can mark attendance only for assigned students.');
 
-        foreach ($request->attendance as $studentId => $status) {
-            $student = Student::find($studentId);
-            Attendance::updateOrCreate(
-                ['student_id' => $studentId, 'date' => $request->date],
-                ['status' => $status]
-            );
+        $this->saveAttendanceRows(
+            $request->attendance,
+            $request->date,
+            $teacher->name.' marked your attendance for '.Carbon::parse($request->date)->format('d M Y').'.'
+        );
 
-            if ($student?->user_id) {
-                AppNotification::create([
-                    'user_id' => $student->user_id,
-                    'role' => 'student',
-                    'type' => 'attendance',
-                    'title' => 'Attendance updated',
-                    'message' => 'Tumhari '.Carbon::parse($request->date)->format('d M Y').' ki attendance '.$teacher->name.' ne laga di hai.',
-                    'action_url' => route('student.attendance', ['from' => $request->date, 'to' => $request->date]),
-                ]);
-            }
+        $adminNotifications = User::where('role', 'admin')->get(['id'])->map(fn ($admin) => [
+            'user_id' => $admin->id,
+            'role' => 'admin',
+            'type' => 'attendance',
+            'title' => 'Teacher attendance updated',
+            'message' => $teacher->name.' saved attendance for '.Carbon::parse($request->date)->format('d M Y').'.',
+            'action_url' => route('attendance.index', ['date' => $request->date]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ])->all();
+
+        if ($adminNotifications) {
+            AppNotification::insert($adminNotifications);
         }
-
-        User::where('role', 'admin')->get()->each(function ($admin) use ($teacher, $request) {
-            AppNotification::create([
-                'user_id' => $admin->id,
-                'role' => 'admin',
-                'type' => 'attendance',
-                'title' => 'Teacher attendance updated',
-                'message' => $teacher->name.' saved attendance for '.Carbon::parse($request->date)->format('d M Y').'.',
-                'action_url' => route('attendance.index', ['date' => $request->date]),
-            ]);
-        });
 
         return redirect()
             ->route('teacher.attendance.mark', [
@@ -288,5 +280,51 @@ class TeacherDashboardController extends Controller
                 'class_id' => $request->class_id,
             ])
             ->with('success', 'Attendance saved successfully');
+    }
+
+    private function saveAttendanceRows(array $attendance, string $date, string $studentMessage): void
+    {
+        $now = now();
+        $studentIds = array_map('intval', array_keys($attendance));
+        $students = Student::whereIn('id', $studentIds)->get(['id', 'user_id'])->keyBy('id');
+
+        $attendanceRows = collect($attendance)->map(fn ($status, $studentId) => [
+            'student_id' => (int) $studentId,
+            'date' => $date,
+            'status' => $status,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->values()->all();
+
+        $notificationRows = collect($attendance)->map(function ($status, $studentId) use ($students, $studentMessage, $date, $now) {
+            $student = $students->get((int) $studentId);
+
+            if (! $student?->user_id) {
+                return null;
+            }
+
+            return [
+                'user_id' => $student->user_id,
+                'role' => 'student',
+                'type' => 'attendance',
+                'title' => 'Attendance updated',
+                'message' => $studentMessage,
+                'action_url' => route('student.attendance', ['from' => $date, 'to' => $date]),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        })->filter()->values()->all();
+
+        DB::transaction(function () use ($attendanceRows, $notificationRows) {
+            Attendance::upsert(
+                $attendanceRows,
+                ['student_id', 'date'],
+                ['status', 'updated_at']
+            );
+
+            if ($notificationRows) {
+                AppNotification::insert($notificationRows);
+            }
+        });
     }
 }

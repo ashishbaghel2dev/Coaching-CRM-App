@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AuthController    
 {
@@ -90,5 +91,48 @@ class AuthController
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Logged out successfully');
+    }
+
+    public function editProfile()
+    {
+        return view('admin.profile.edit', [
+            'admin' => Auth::user(),
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $admin = Auth::user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'username' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('users', 'username')->ignore($admin->id),
+            ],
+            'phone' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $admin->update($validated);
+
+        return back()->with('success', 'Profile details updated successfully');
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $admin = Auth::user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $admin->update([
+            'password' => $validated['password'],
+        ]);
+
+        return back()->with('success', 'Password updated successfully');
     }
 }

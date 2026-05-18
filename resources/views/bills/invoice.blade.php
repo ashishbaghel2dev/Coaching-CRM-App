@@ -2,304 +2,358 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $invoice['business_name'] ?? 'YOUTH COACHING CENTER' }} - Fee Receipt</title>
     <style>
         @page {
-            margin: 1.0cm;
-           
+            margin: 12mm;
         }
-        body{
-            margin: 1.0cm;
-            font-family: Arial, sans-serif;
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
             margin: 0;
-            padding: 20px;
+            padding: 0;
             color: #333;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            border: 1px solid #ccc;
-            padding: 20px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        }
-        /* Header Flexbox Styling */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            padding: 30px 0px;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #0056b3; /* Matching brand color line */
-            padding-bottom: 10px;
-        }
-        .logo-section {
-            display: flex;
-            flex-direction: row ;
-            gap:6px;
-            align-items:center;
-
-        }
-        .logo {
-            max-height: 90px;
-            width: auto;
-           
-        }
-        .receipt-title-section {
-            text-align: right;
-        }
-        .title-main {
-            color: #0056b3;
-            font-size: 29px;
-            font-weight: bold;
-            margin: 0;
-        }
-        .title-receipt {
-            font-size: 18px;
-            font-weight: bold;
-            margin: 5px 0 0 0;
-        }
-        .contact-info {
+            font-family: DejaVu Sans, Arial, sans-serif;
             font-size: 12px;
-            line-height: 1.4;
-        }
-        .receipt-details {
-            text-align: right;
-            font-size: 12px;
-            line-height: 1.4;
-            margin-top: 0px;
-        }
-        .payment-modes {
-            font-size: 10px;
-            color: #777;
+            line-height: 1.35;
         }
 
-        /* Student/Guardian Grid Info */
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-bottom: 20px;
-            border: 1px solid #eee;
-            padding: 15px;
-            background-color: #fdfdfd;
-        }
-        .info-item {
-            font-size: 14px;
-        }
-        .info-label {
-            font-weight: bold;
-            color: #555;
-            display: block;
-            margin-bottom: 2px;
+        .receipt {
+            width: 100%;
+            border: 0;
+            padding: 0;
         }
 
-        /* Fees Table Styling */
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
         }
-        th {
-            background-color: #0056b3;
-            color: white;
-            text-align: left;
-            padding: 10px;
-            font-size: 14px;
+
+        .header-table {
+            border-bottom: 2px solid #0056b3;
+            margin-bottom: 18px;
         }
-        td {
-            padding: 10px;
-            border-bottom: 1px solid #eee;
-            font-size: 14px;
+
+        .header-table td {
+            padding: 0 0 14px 0;
+            vertical-align: middle;
+            border: 0;
         }
-        .amount-col {
-            text-align: right;
-            width: 150px;
-        }
-        .month{
-            text-transform: capitalize;
-        }
-        .totals-section-main{
-            display: grid;
-           grid-template-columns: 60% 40%;
-       place-items: center;
-   
-        }
-        /* Totals Section */
-        .totals-section {
-            text-align: right;
-            margin-bottom: 30px;
-            width: 100%;
-            padding: 0px 20px;
-        }
-        .amount-words {
-            font-style: italic;
-            color: #555;
-            font-size: 13px;
-            margin-bottom: 10px;
+
+        .logo-cell {
+            width: 86px;
             text-align: left;
         }
-        .total-row, .paid-row {
-            font-size: 14px;
-            margin-bottom: 10px;
+
+        .logo {
+            width: 76px;
+            height: auto;
+            display: block;
         }
-        .balance-row {
+
+        .business-cell {
+            padding-left: 8px !important;
+            vertical-align: middle !important;
+        }
+
+        .receipt-cell {
+            width: 210px;
+            text-align: right;
+            vertical-align: middle !important;
+        }
+
+        .business-title {
+            color: #0056b3;
+            font-size: 23px;
+            font-weight: bold;
+            line-height: 1.15;
+            margin: 0 0 5px 0;
+        }
+
+        .contact {
+            font-size: 11px;
+            color: #444;
+        }
+
+        .receipt-title {
+            text-align: right;
             font-size: 18px;
             font-weight: bold;
-            color: #0056b3;
-            border-top: 2px solid #0056b3;
-            padding-top: 5px;
-            display: inline-block;
-        }
-        .total-label {
-            display: inline-block;
-            width: 100px;
-            text-align: right;
-            margin-right: 15px;
-        }
-        .total-value {
-            display: inline-block;
-            width: 100px;
-            text-align: right;
+            color: #111;
+            padding-top: 0;
         }
 
-        /* Footer Sectors Grid */
-        .sectors-section {
-            margin-top: 20px;
-            font-size: 12px;
+        .receipt-meta {
+            text-align: right;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        .payment-modes {
+            text-align: right;
+            font-size: 10px;
+            color: #777;
+            margin-top: 8px;
+        }
+
+        .info-table {
+            margin-bottom: 18px;
+            background: #fdfdfd;
+            border: 1px solid #e4e4e4;
+        }
+
+        .info-table td {
+            width: 50%;
+            padding: 9px 10px;
+            vertical-align: top;
+            border: 1px solid #eeeeee;
+        }
+
+        .label {
+            display: block;
             color: #555;
-        }
-        .sectors-title {
+            font-size: 10px;
             font-weight: bold;
-            margin-bottom: 10px;
-        }
-        .sectors-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 5px 20px;
-        }
-        .sector-item::before {
-            content: "→ ";
-            color: #0056b3;
+            letter-spacing: .2px;
+            text-transform: uppercase;
+            margin-bottom: 3px;
         }
 
-        @media print {
-            body { padding: 0; }
-            .container { box-shadow: none; border: none; }
-            @page { margin: 0.5cm; }
+        .value {
+            font-size: 13px;
+            color: #222;
+        }
+
+        .fees-table {
+            margin-bottom: 18px;
+        }
+
+        .fees-table th {
+            padding: 9px 10px;
+            background: #0056b3;
+            color: #fff;
+            font-size: 12px;
+            text-align: left;
+            border: 1px solid #0056b3;
+        }
+
+        .fees-table td {
+            padding: 9px 10px;
+            font-size: 12px;
+            border: 1px solid #e8e8e8;
+        }
+
+        .serial-col {
+            width: 58px;
+            text-align: center;
+        }
+
+        .amount-col {
+            width: 145px;
+            text-align: right;
+        }
+
+        .month {
+            text-transform: capitalize;
+        }
+
+        .total-table {
+            margin-bottom: 18px;
+        }
+
+        .total-table td {
+            padding: 0;
+            vertical-align: top;
+            border: 0;
+        }
+
+        .words-box {
+            width: 58%;
+            padding: 10px;
+            color: #555;
+            font-size: 12px;
+            font-style: italic;
+            border: 1px solid #eeeeee;
+        }
+
+        .summary-box {
+            width: 42%;
+            padding-left: 18px;
+        }
+
+        .summary-table td {
+            padding: 6px 0;
+            border: 0;
+            font-size: 12px;
+        }
+
+        .summary-table .summary-label {
+            text-align: right;
+            padding-right: 16px;
+            color: #444;
+        }
+
+        .summary-table .summary-value {
+            width: 105px;
+            text-align: right;
+            color: #111;
+        }
+
+        .balance-row td {
+            border-top: 2px solid #0056b3;
+            color: #0056b3;
+            font-size: 15px;
+            font-weight: bold;
+            padding-top: 8px;
+        }
+
+        .footer {
+            margin-top: 12px;
+            color: #555;
+            font-size: 11px;
+        }
+
+        .footer-title {
+            font-weight: bold;
+            margin-bottom: 7px;
+        }
+
+        .sectors-table td {
+            width: 50%;
+            padding: 3px 0;
+            border: 0;
+            color: #555;
         }
     </style>
 </head>
 <body>
+<div class="receipt">
+    <table class="header-table">
+        <tr>
+            <td class="logo-cell">
+                <img src="https://youthgroup.in/logo.jpeg" alt="Youth Group Logo" class="logo">
+            </td>
+            <td class="business-cell">
+                <div class="business-title">{{ $invoice['business_name'] ?? 'YOUTH COACHING CENTER' }}</div>
+                <div class="contact">
+                    Ashram Road, Chotpur Colony, Chhajarshi, Sector-63, Noida<br>
+                    Email: Sumitkumarss16@gmail.com<br>
+                    Ph: 9873580772
+                </div>
+            </td>
+            <td class="receipt-cell">
+                <div class="receipt-title">FEE RECEIPT</div>
+                <div class="receipt-meta">
+                    <strong>Receipt No:</strong> {{ $invoice['invoice_no'] }}<br>
+                    <strong>Date:</strong> {{ \Carbon\Carbon::parse($invoice['invoice_date'])->format('d-M-Y') }}
+                </div>
+                <div class="payment-modes">Paytm, PhonePe, GooglePay</div>
+            </td>
+        </tr>
+    </table>
 
-<div class="container">
-    <header class="header">
-        <div class="logo-section">
-            <img src="https://youthgroup.in/logo.jpeg" alt="Youth Group Logo" class="logo">
-            <div class="contact-info">
-                 <div class="title-main">{{ $invoice['business_name'] ?? 'YOUTH COACHING CENTER' }}</div>
-                Ashram Road, Chotpur Colony, Chhajarshi, Sector-63, Noida<br>
-                Email: Sumitkumarss16@gmail.com<br>
-                Ph: 9873580772
-            </div>
-        </div>
-        <div class="receipt-title-section">
-           
-            <div class="title-receipt">FEE RECEIPT</div>
-            <div class="receipt-details">
-              <strong>Receipt No:</strong> {{$invoice['invoice_no']}}<br>
-            <strong>Date:</strong> {{ \Carbon\Carbon::parse($invoice['invoice_date'])->format('d-M-Y') }}
-            </div>
-            <div class="payment-modes">Paytm, PhonePe, GooglePay</div>
-        </div>
-    </header>
-
-    <section class="info-grid">
-        <div class="info-item">
-            <span class="info-label">STUDENT NAME</span>
-     <p>     {{ $invoice['student_name'] }}</p>
-        </div>
-        <div class="info-item">
-            <span class="info-label">{{ ($invoice['program_type'] ?? 'coaching') === 'computer' ? 'COURSE' : 'CLASS' }}</span>
-  <p>     {{ $invoice['class'] }}</p>
-        </div>
+    <table class="info-table">
+        <tr>
+            <td>
+                <span class="label">Student Name</span>
+                <span class="value">{{ $invoice['student_name'] }}</span>
+            </td>
+            <td>
+                <span class="label">{{ ($invoice['program_type'] ?? 'coaching') === 'computer' ? 'Course' : 'Class' }}</span>
+                <span class="value">{{ $invoice['class'] }}</span>
+            </td>
+        </tr>
+        <tr>
+            @if(($invoice['program_type'] ?? 'coaching') === 'computer')
+                <td>
+                    <span class="label">Course Duration</span>
+                    <span class="value">{{ $invoice['course_duration'] ?? '-' }}</span>
+                </td>
+            @else
+                <td>
+                    <span class="label">Guardian's Name</span>
+                    <span class="value">{{ $invoice['fathername'] }}</span>
+                </td>
+            @endif
+            <td>
+                <span class="label">Contact</span>
+                <span class="value">{{ $invoice['contact'] }}</span>
+            </td>
+        </tr>
         @if(($invoice['program_type'] ?? 'coaching') === 'computer')
-        <div class="info-item">
-            <span class="info-label">COURSE DURATION</span>
-            <p>{{ $invoice['course_duration'] ?? '-' }}</p>
-        </div>
-        @endif
-        <div class="info-item">
-            <span class="info-label">GUARDIAN'S NAME</span>
-      <p>     {{ $invoice['fathername'] }}</p>
-        </div>
-        <div class="info-item">
-            <span class="info-label">CONTACT</span>
-            <p>     {{ $invoice['contact'] }}</p>
-            
-        </div>
-    </section>
-
-    <table>
-        <thead>
             <tr>
-                <th>S.NO.</th>
-                <th>DESCRIPTION (MONTH)</th>
-                <th class="amount-col">AMOUNT (₹)</th>
+                <td colspan="2">
+                    <span class="label">Guardian's Name</span>
+                    <span class="value">{{ $invoice['fathername'] }}</span>
+                </td>
             </tr>
+        @endif
+    </table>
+
+    <table class="fees-table">
+        <thead>
+        <tr>
+            <th class="serial-col">S.No.</th>
+            <th>Description (Month)</th>
+            <th class="amount-col">Amount (Rs.)</th>
+        </tr>
         </thead>
         <tbody>
-          @foreach ($invoice['fees'] as $index => $fee)
-<tr>
-    <td>{{ $index + 1 }}</td>
-    <td class="month">{{ $fee['month'] }}</td>
-    <td class="amount-col">{{ number_format($fee['amount'], 2) }}</td>
-</tr>
-@endforeach
+        @foreach ($invoice['fees'] as $index => $fee)
+            <tr>
+                <td class="serial-col">{{ $index + 1 }}</td>
+                <td class="month">{{ $fee['month'] }}</td>
+                <td class="amount-col">{{ number_format($fee['amount'], 2) }}</td>
+            </tr>
+        @endforeach
         </tbody>
     </table>
-<div class="totals-section-main">
- <section class="totals-section">
-       <div class="amount-words">
-          <p><strong>  AMOUNT IN WORDS:</strong></p>
-           
-           {{ $invoice['total_in_words'] }} only
-        </div>
-    </section>
-    <section class="totals-section">
-      
-        <div class="total-row">
-            <span class="total-label">Total:</span>
-            <span class="total-value"> {{ $invoice['total'] }}</span>
-            
-        </div>
 
-        <div class="paid-row">
-            <span class="total-label">Paid:</span>
-            <span class="total-value">0.00</span>
-        </div>
-        
-        <div class="balance-row">
-            <span class="total-label">Balance:</span>
-            <span class="total-value">{{ $invoice['total'] }}</span>
-        </div>
-    </section>
-   
+    <table class="total-table">
+        <tr>
+            <td class="words-box">
+                <strong>Amount in words:</strong><br>
+                {{ $invoice['total_in_words'] }} only
+            </td>
+            <td class="summary-box">
+                <table class="summary-table">
+                    <tr>
+                        <td class="summary-label">Total:</td>
+                        <td class="summary-value">{{ number_format($invoice['total'], 2) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="summary-label">Paid:</td>
+                        <td class="summary-value">0.00</td>
+                    </tr>
+                    <tr class="balance-row">
+                        <td class="summary-label">Balance:</td>
+                        <td class="summary-value">{{ number_format($invoice['total'], 2) }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        <div class="footer-title">OUR SECTORS:</div>
+        <table class="sectors-table">
+            <tr>
+                <td>- Youth Coaching Center</td>
+                <td>- Youth Book Depot</td>
+            </tr>
+            <tr>
+                <td>- Youth Computer Classes</td>
+                <td>- Youth Computer Solutions</td>
+            </tr>
+            <tr>
+                <td>- Youth Travels</td>
+                <td></td>
+            </tr>
+        </table>
+    </div>
 </div>
-     
-
-    <footer class="sectors-section">
-        <div class="sectors-title">OUR SECTORS:</div>
-        <div class="sectors-grid">
-            <div class="sector-item">Youth Coaching Center</div>
-            <div class="sector-item">Youth Book Depot</div>
-            <div class="sector-item">Youth Computer Classes</div>
-            <div class="sector-item">Youth Computer Solutions</div>
-            <div class="sector-item">Youth Travels</div>
-        </div>
-    </footer>
-
-</div>
-
 </body>
 </html>

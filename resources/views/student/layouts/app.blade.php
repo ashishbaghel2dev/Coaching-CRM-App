@@ -313,6 +313,8 @@
     </style>
 </head>
 <body>
+    @include('shared.toasts')
+
     <div class="student-shell">
         @include('student.partials.sidebar')
         <main class="student-main">
@@ -326,10 +328,6 @@
                     <li><a href="{{ route('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a></li>
                 </ul>
             </div>
-
-            @if(session('success'))
-                <div class="alert alert-success">{{ session('success') }}</div>
-            @endif
 
             @yield('content')
         </main>

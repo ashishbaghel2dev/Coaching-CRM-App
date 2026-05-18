@@ -9,19 +9,14 @@
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
 <body class="font">
+    @include('shared.toasts')
+
     <div class="content-wrapper" id="layout">
         @include('teacher.partials.sidebar')
 
         <div class="main">
             @include('admin.partials.navbar')
             <div class="p-3">
-                @if(session('success'))
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        {{ session('success') }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                @endif
-
                 @yield('content')
             </div>
         </div>

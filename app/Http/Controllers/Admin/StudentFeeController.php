@@ -7,6 +7,7 @@ use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StudentFeeController
 {
@@ -49,7 +50,10 @@ class StudentFeeController
             $direction = 'desc';
         }
 
-        $fees = StudentFee::with('student')
+        $fees = StudentFee::with([
+            'student:id,admission_number,first_name,last_name,program_type,course_name,course_duration,class_id,image',
+            'student.class:id,name',
+        ])
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
 
@@ -90,41 +94,22 @@ class StudentFeeController
      */
     public function create($studentId)
     {
-        $student = Student::findOrFail($studentId);
-        $fees = StudentFee::where('student_id', $student->id)->get();
+        $student = Student::with('class:id,name')->findOrFail($studentId, [
+            'id',
+            'first_name',
+            'last_name',
+            'program_type',
+            'class_id',
+            'course_name',
+            'course_duration',
+            'image',
+        ]);
 
-        // Total fees generated
-        $totalFees = $fees->sum('amount');
-
-        // Total discount given
-        $totalDiscount = $fees->sum('discount');
-
-        // Paid fees
-        $paidFees = $fees->where('status', 'paid');
-
-        $totalPaidAmount = $paidFees->sum('amount');
-        $totalPaidDiscount = $paidFees->sum('discount');
-
-        $netPaid = $totalPaidAmount - $totalPaidDiscount;
-
-        // Outstanding
-        $unpaidFees = $fees->where('status', 'unpaid');
-
-        $totalUnpaidAmount = $unpaidFees->sum('amount');
-        $totalUnpaidDiscount = $unpaidFees->sum('discount');
-
-        $totalOutstanding = $totalUnpaidAmount - $totalUnpaidDiscount;
+        $summary = $this->feeSummaryForStudent($student->id);
 
         return view('admin.fees.create', compact(
-            'student',
-            'fees',
-            'totalFees',
-            'totalDiscount',
-            'netPaid',
-            'totalOutstanding',
-            'totalUnpaidAmount',
-            'totalUnpaidDiscount'
-        ));
+            'student'
+        ) + $summary);
     }
 
     /**
@@ -142,11 +127,13 @@ class StudentFeeController
             'fees_of_month' => 'nullable|string',
             'payment_type' => 'required|string',
             'payment_reference' => 'nullable|string',
+            'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
+            'last_paid' => 'nullable|string',
         ]);
 
         $fee = StudentFee::create($validated);
-        $this->notifyStudentFee($fee, 'Fees added', 'Tumhari fees update ho chuki hai.');
+        $this->notifyStudentFee($fee, 'Fees added', 'Your fee record has been updated.');
 
         return redirect()->back()->with('success', 'Fee added successfully');
     }
@@ -161,12 +148,12 @@ class StudentFeeController
         if ($programType === 'computer') {
             $students = Student::where('program_type', 'computer')
                 ->orderBy('first_name')
-                ->get();
+                ->get(['id', 'program_type', 'first_name', 'last_name', 'admission_number', 'course_name', 'course_duration', 'contact_number']);
         } elseif ($request->class_id) {
             $students = Student::where('class_id', $request->class_id)
                 ->where('program_type', $programType)
                 ->orderBy('first_name')
-                ->get();
+                ->get(['id', 'program_type', 'first_name', 'last_name', 'admission_number', 'class_id', 'father_name', 'contact_number']);
         }
 
         return view('admin.fees.bulk.create', compact('classes', 'students', 'programType'));
@@ -174,7 +161,7 @@ class StudentFeeController
 
     public function bulkFeeStore(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'student_ids' => 'required|array',
             'student_ids.*' => 'exists:students,id',
             'fees_group' => 'required|string',
@@ -185,24 +172,54 @@ class StudentFeeController
             'fees_of_month' => 'nullable|string',
             'payment_type' => 'required|string',
             'payment_reference' => 'nullable|string',
+            'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
+            'last_paid' => 'nullable|string',
         ]);
 
-        foreach ($request->student_ids as $studentId) {
-            $fee = StudentFee::create([
-                'student_id' => $studentId,
-                'fees_group' => $request->fees_group,
-                'fees_type' => $request->fees_type,
-                'amount' => $request->amount,
-                'discount' => $request->discount ?? 0,
-                'paid_date' => $request->paid_date,
-                'fees_of_month' => $request->fees_of_month,
-                'payment_type' => $request->payment_type,
-                'payment_reference' => $request->payment_reference,
-                'status' => $request->status,
-            ]);
-            $this->notifyStudentFee($fee, 'Fees assigned', 'Tumhari fees update ho chuki hai.');
-        }
+        $now = now();
+        $studentIds = array_values(array_unique($validated['student_ids']));
+        $students = Student::whereIn('id', $studentIds)->get(['id', 'user_id']);
+
+        $feeRows = $students->map(fn ($student) => [
+            'student_id' => $student->id,
+            'fees_group' => $validated['fees_group'],
+            'fees_type' => $validated['fees_type'],
+            'amount' => $validated['amount'],
+            'discount' => $validated['discount'] ?? 0,
+            'paid_date' => $validated['paid_date'] ?? null,
+            'fees_of_month' => $validated['fees_of_month'] ?? null,
+            'payment_type' => $validated['payment_type'],
+            'payment_reference' => $validated['payment_reference'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'status' => $validated['status'],
+            'last_paid' => $validated['last_paid'] ?? null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        $notificationRows = $students
+            ->whereNotNull('user_id')
+            ->map(fn ($student) => [
+                'user_id' => $student->user_id,
+                'role' => 'student',
+                'type' => 'fee',
+                'title' => 'Fees assigned',
+                'message' => 'Your fee record has been updated. Amount: ₹'.number_format((float) $validated['amount'], 0).', status: '.ucfirst($validated['status']).'.',
+                'action_url' => route('student.fees', ['status' => $validated['status']]),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])->all();
+
+        DB::transaction(function () use ($feeRows, $notificationRows) {
+            foreach (array_chunk($feeRows, 500) as $chunk) {
+                StudentFee::insert($chunk);
+            }
+
+            foreach (array_chunk($notificationRows, 500) as $chunk) {
+                AppNotification::insert($chunk);
+            }
+        });
 
         return back()->with('success', 'Fees assigned to selected students');
     }
@@ -220,16 +237,16 @@ class StudentFeeController
     /**
      * Edit fee record
      */
-public function edit($id)
-{
-    // Get the fee record
-    $fee = StudentFee::with('student')->findOrFail($id);
+    public function edit($id)
+    {
+        // Get the fee record
+        $fee = StudentFee::with(['student.class:id,name'])->findOrFail($id);
 
-    // Pass the student related to this fee
-    $student = $fee->student;
+        // Pass the student related to this fee
+        $student = $fee->student;
 
-    return view('admin.fees.edit', compact('fee', 'student'));
-}
+        return view('admin.fees.edit', compact('fee', 'student'));
+    }
 
     /**
      * Update fee record
@@ -246,14 +263,16 @@ public function edit($id)
             'fees_of_month' => 'nullable|string',
             'payment_type' => 'required|string',
             'payment_reference' => 'nullable|string',
+            'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
+            'last_paid' => 'nullable|string',
         ]);
 
         $fee = StudentFee::findOrFail($id);
         $oldStatus = $fee->status;
         $fee->update($validated);
         $title = $oldStatus !== $fee->status ? 'Fees status updated' : 'Fees updated';
-        $this->notifyStudentFee($fee->fresh('student'), $title, 'Tumhari fees update ho chuki hai.');
+        $this->notifyStudentFee($fee->fresh('student'), $title, 'Your fee record has been updated.');
 
         return redirect()->route('fees.index')
             ->with('success', 'Fee updated successfully');
@@ -269,23 +288,24 @@ public function edit($id)
 
         return redirect()->back()->with('success', 'Fee Moved to Trash successfully');
     }
-public function showtrashfees()
-{
-    $fees = StudentFee::withTrashed()
-        ->with(['student' => function ($query) {
-            $query->withTrashed();
-        }])
-        ->where(function ($query) {
-            $query->whereNotNull('deleted_at') // Fee deleted
-                  ->orWhereHas('student', function ($q) {
-                      $q->whereNotNull('deleted_at'); // Student deleted
-                  });
-        })
-        ->orderBy('id', 'desc')
-        ->paginate(10);
 
-    return view('admin.fees.trash.index', compact('fees'));
-}
+    public function showtrashfees()
+    {
+        $fees = StudentFee::withTrashed()
+            ->with(['student' => function ($query) {
+                $query->withTrashed();
+            }])
+            ->where(function ($query) {
+                $query->whereNotNull('deleted_at') // Fee deleted
+                    ->orWhereHas('student', function ($q) {
+                        $q->whereNotNull('deleted_at'); // Student deleted
+                    });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(10);
+
+        return view('admin.fees.trash.index', compact('fees'));
+    }
 
     public function restore($id)
     {
@@ -315,7 +335,7 @@ public function showtrashfees()
 
     private function notifyStudentFee(StudentFee $fee, string $title, string $message): void
     {
-        $fee->loadMissing('student');
+        $fee->loadMissing('student:id,user_id');
 
         if (! $fee->student?->user_id) {
             return;
@@ -329,5 +349,33 @@ public function showtrashfees()
             'message' => $message.' Amount: ₹'.number_format((float) $fee->amount, 0).', status: '.ucfirst($fee->status).'.',
             'action_url' => route('student.fees', ['status' => $fee->status]),
         ]);
+    }
+
+    private function feeSummaryForStudent(int $studentId): array
+    {
+        $summary = StudentFee::where('student_id', $studentId)
+            ->selectRaw("
+                COALESCE(SUM(amount), 0) as total_fees,
+                COALESCE(SUM(discount), 0) as total_discount,
+                COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) as total_paid_amount,
+                COALESCE(SUM(CASE WHEN status = 'paid' THEN discount ELSE 0 END), 0) as total_paid_discount,
+                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN amount ELSE 0 END), 0) as total_unpaid_amount,
+                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN discount ELSE 0 END), 0) as total_unpaid_discount
+            ")
+            ->first();
+
+        $totalPaidAmount = (float) $summary->total_paid_amount;
+        $totalPaidDiscount = (float) $summary->total_paid_discount;
+        $totalUnpaidAmount = (float) $summary->total_unpaid_amount;
+        $totalUnpaidDiscount = (float) $summary->total_unpaid_discount;
+
+        return [
+            'totalFees' => (float) $summary->total_fees,
+            'totalDiscount' => (float) $summary->total_discount,
+            'netPaid' => $totalPaidAmount - $totalPaidDiscount,
+            'totalOutstanding' => $totalUnpaidAmount - $totalUnpaidDiscount,
+            'totalUnpaidAmount' => $totalUnpaidAmount,
+            'totalUnpaidDiscount' => $totalUnpaidDiscount,
+        ];
     }
 }

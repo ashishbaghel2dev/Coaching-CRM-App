@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Teacher extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'user_id',
         'employee_code',
@@ -32,6 +35,7 @@ class Teacher extends Model
     protected $casts = [
         'date_of_birth' => 'date',
         'joining_date' => 'date',
+        'deleted_at' => 'datetime',
         'monthly_salary' => 'decimal:2',
         'can_view_attendance' => 'boolean',
         'can_mark_attendance' => 'boolean',

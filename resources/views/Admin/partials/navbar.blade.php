@@ -9,7 +9,7 @@
                     <i class="bi bi-person-circle"></i> {{ auth()->user()->name ?? 'Admin' }}
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="#">Profile</a></li>
+                    <li><a class="dropdown-item" href="{{ route('admin.profile.edit') }}">Profile</a></li>
                     <li>
                         <form method="get" action="{{ route('logout') }}">
                             @csrf

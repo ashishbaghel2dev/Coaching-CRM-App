@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\Teacher;
-use App\Models\TeacherSalaryPayment;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class TeacherController extends Controller
 {
@@ -41,22 +42,25 @@ class TeacherController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validateTeacher($request);
-
-        $user = User::create([
-            'name' => $validated['name'],
-            'username' => $validated['username'],
-            'phone' => $validated['phone'] ?? null,
-            'password' => $validated['password'],
-            'role' => 'teacher',
-            'status' => $request->boolean('is_active') ? 1 : 0,
-        ]);
-
-        $validated['user_id'] = $user->id;
         $validated = $this->normalizeTeacherData($request, $validated);
-        unset($validated['username'], $validated['password'], $validated['class_ids'], $validated['student_ids']);
 
-        $teacher = Teacher::create($validated);
-        $this->syncTeacherAccess($teacher, $request);
+        DB::transaction(function () use ($request, $validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'username' => $validated['username'],
+                'phone' => $validated['phone'] ?? null,
+                'password' => $validated['password'],
+                'role' => 'teacher',
+                'status' => $request->boolean('is_active') ? 1 : 0,
+            ]);
+
+            $teacherData = $validated;
+            $teacherData['user_id'] = $user->id;
+            unset($teacherData['username'], $teacherData['password'], $teacherData['class_ids'], $teacherData['student_ids']);
+
+            $teacher = Teacher::create($teacherData);
+            $this->syncTeacherAccess($teacher, $request);
+        });
 
         return redirect()->route('teachers.index')->with('success', 'Teacher created successfully');
     }
@@ -81,22 +85,74 @@ class TeacherController extends Controller
         $validated = $this->validateTeacher($request, $teacher);
         $validated = $this->normalizeTeacherData($request, $validated);
 
-        $teacher->user->update([
-            'name' => $validated['name'],
-            'username' => $validated['username'],
-            'phone' => $validated['phone'] ?? null,
-            'status' => $request->boolean('is_active') ? 1 : 0,
-        ]);
+        DB::transaction(function () use ($request, $teacher, $validated) {
+            $userData = [
+                'name' => $validated['name'],
+                'username' => $validated['username'],
+                'phone' => $validated['phone'] ?? null,
+                'status' => $request->boolean('is_active') ? 1 : 0,
+            ];
 
-        if (! empty($validated['password'])) {
-            $teacher->user->update(['password' => $validated['password']]);
-        }
+            if (! empty($validated['password'])) {
+                $userData['password'] = $validated['password'];
+            }
 
-        unset($validated['username'], $validated['password'], $validated['class_ids'], $validated['student_ids']);
-        $teacher->update($validated);
-        $this->syncTeacherAccess($teacher, $request);
+            $teacher->user->update($userData);
+
+            $teacherData = $validated;
+            unset($teacherData['username'], $teacherData['password'], $teacherData['class_ids'], $teacherData['student_ids']);
+
+            $teacher->update($teacherData);
+            $this->syncTeacherAccess($teacher, $request);
+        });
 
         return redirect()->route('teachers.show', $teacher)->with('success', 'Teacher updated successfully');
+    }
+
+    public function trashIndex()
+    {
+        $teachers = Teacher::onlyTrashed()
+            ->with('user')
+            ->withCount(['classes', 'assignedStudents'])
+            ->latest('deleted_at')
+            ->paginate(10);
+
+        return view('admin.teachers.trash.index', compact('teachers'));
+    }
+
+    public function moveToTrash(Teacher $teacher)
+    {
+        DB::transaction(function () use ($teacher) {
+            $teacher->user?->update(['status' => 0]);
+            $teacher->delete();
+        });
+
+        return redirect()->route('teachers.index')->with('success', 'Teacher moved to trash');
+    }
+
+    public function restore($id)
+    {
+        $teacher = Teacher::onlyTrashed()->with('user')->findOrFail($id);
+
+        DB::transaction(function () use ($teacher) {
+            $teacher->restore();
+            $teacher->user?->update(['status' => $teacher->is_active ? 1 : 0]);
+        });
+
+        return redirect()->route('teachers.trash.index')->with('success', 'Teacher restored successfully');
+    }
+
+    public function forceDelete($id)
+    {
+        $teacher = Teacher::onlyTrashed()->with('user')->findOrFail($id);
+        $user = $teacher->user;
+
+        DB::transaction(function () use ($teacher, $user) {
+            $teacher->forceDelete();
+            $user?->delete();
+        });
+
+        return redirect()->route('teachers.trash.index')->with('success', 'Teacher permanently deleted');
     }
 
     public function salaryStore(Request $request, Teacher $teacher)
@@ -125,7 +181,13 @@ class TeacherController extends Controller
             'employee_code' => 'required|string|max:100|unique:teachers,employee_code,'.$teacherId,
             'teacher_type' => 'required|in:coaching,computer',
             'name' => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:users,username,'.$userId,
+            'username' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('users', 'username')->ignore($userId),
+                Rule::unique('students', 'username'),
+            ],
             'password' => $teacher ? 'nullable|string|min:6' : 'required|string|min:6',
             'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:30',
@@ -179,10 +241,10 @@ class TeacherController extends Controller
     private function teacherFormData(): array
     {
         return [
-            'classes' => ClassModel::orderBy('name')->get(),
+            'classes' => ClassModel::orderBy('name')->get(['id', 'name']),
             'computerStudents' => Student::where('program_type', 'computer')
                 ->orderBy('first_name')
-                ->get(),
+                ->get(['id', 'first_name', 'last_name', 'admission_number', 'course_name', 'course_duration']),
         ];
     }
 }

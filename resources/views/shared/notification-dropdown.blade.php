@@ -3,12 +3,15 @@
     use App\Models\Attendance;
     use App\Models\Student;
     use App\Models\StudentFee;
+    use Illuminate\Support\Facades\Cache;
 
     $notificationUser = auth()->user();
     $navbarNotifications = collect();
     $navbarUnreadCount = 0;
 
     if ($notificationUser) {
+        $navbarCacheKey = 'navbar_notifications_'.$notificationUser->id.'_'.($notificationUser->role ?? 'user');
+        $navbarData = Cache::store('file')->remember($navbarCacheKey, now()->addSeconds(45), function () use ($notificationUser) {
         $systemNavbarNotifications = collect();
 
         if ($notificationUser->role === 'admin') {
@@ -20,7 +23,7 @@
                 $systemNavbarNotifications->push((object) [
                     'type' => 'attendance',
                     'title' => 'Today attendance pending',
-                    'message' => $pendingToday.' students ki attendance pending hai. Please complete it.',
+                    'message' => $pendingToday.' students have pending attendance. Please complete it.',
                     'action_url' => route('attendance.create'),
                     'read_at' => null,
                     'created_at' => now(),
@@ -52,7 +55,7 @@
                     $systemNavbarNotifications->push((object) [
                         'type' => 'attendance',
                         'title' => 'Today attendance pending',
-                        'message' => $teacherPending.' assigned students ki attendance pending hai.',
+                        'message' => $teacherPending.' assigned students have pending attendance.',
                         'action_url' => route('teacher.attendance.mark'),
                         'read_at' => null,
                         'created_at' => now(),
@@ -73,7 +76,7 @@
                 $systemNavbarNotifications->push((object) [
                     'type' => 'fee',
                     'title' => 'Fees pending',
-                    'message' => 'Tumhari pending fees ₹'.number_format((float) $pendingFeeAmount, 0).' hai.',
+                    'message' => 'Your pending fee amount is ₹'.number_format((float) $pendingFeeAmount, 0).'.',
                     'action_url' => route('student.fees', ['status' => 'unpaid']),
                     'read_at' => null,
                     'created_at' => now(),
@@ -92,10 +95,19 @@
                 }
             });
 
-        $navbarUnreadCount = (clone $navbarQuery)->whereNull('read_at')->count();
-        $navbarNotifications = $systemNavbarNotifications
-            ->merge($navbarQuery->latest()->limit(12)->get())
-            ->take(12);
+        return [
+            'unread_count' => (clone $navbarQuery)->whereNull('read_at')->count(),
+            'notifications' => $systemNavbarNotifications
+                ->merge($navbarQuery
+                    ->latest()
+                    ->limit(12)
+                    ->get(['id', 'type', 'title', 'message', 'action_url', 'read_at', 'created_at']))
+                ->take(12),
+        ];
+        });
+
+        $navbarUnreadCount = $navbarData['unread_count'];
+        $navbarNotifications = $navbarData['notifications'];
     }
 @endphp
 

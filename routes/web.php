@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\TimetableController;
 use App\Http\Controllers\Admin\TimeSlotController;
 use App\Http\Controllers\Admin\AppNotificationController;
+use App\Http\Controllers\Admin\AccountCredentialController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -65,6 +66,12 @@ Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->contro
 
 Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [AuthController::class, 'editProfile'])->name('admin.profile.edit');
+    Route::put('/profile', [AuthController::class, 'updateProfile'])->name('admin.profile.update');
+    Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('admin.profile.password');
+    Route::get('/credentials', [AccountCredentialController::class, 'index'])->name('admin.credentials.index');
+    Route::patch('/credentials/students/{student}', [AccountCredentialController::class, 'updateStudent'])->name('admin.credentials.students.update');
+    Route::patch('/credentials/teachers/{teacher}', [AccountCredentialController::class, 'updateTeacher'])->name('admin.credentials.teachers.update');
     Route::get('/notifications', [AppNotificationController::class, 'index'])->name('notifications.index');
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::post('/classes', [ClassController::class, 'store'])->name('classes.store');
@@ -92,6 +99,10 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/trash', 'trashIndex')->name('trash.index');
+        Route::post('/{id}/restore', 'restore')->name('restore');
+        Route::delete('/{teacher}/trash', 'moveToTrash')->name('trash');
+        Route::delete('/{id}/force-delete', 'forceDelete')->name('forceDelete');
         Route::get('/{teacher}', 'show')->name('show');
         Route::get('/{teacher}/edit', 'edit')->name('edit');
         Route::put('/{teacher}', 'update')->name('update');

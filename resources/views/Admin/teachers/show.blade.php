@@ -11,6 +11,13 @@
         </div>
         <div class="header-btn-box">
             <a href="{{ route('teachers.edit', $teacher) }}" class="edit-btn">Edit Teacher</a>
+            <form action="{{ route('teachers.trash', $teacher) }}" method="POST" class="d-inline">
+                @csrf
+                @method('DELETE')
+                <button class="delete-btn" onclick="return confirm('Move this teacher to trash?')">
+                    Move to Trash
+                </button>
+            </form>
             <a href="{{ route('teachers.index') }}" class="login-detail-btn">Back</a>
         </div>
     </div>
