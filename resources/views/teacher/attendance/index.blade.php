@@ -3,102 +3,113 @@
 @section('title', 'Attendance Report')
 
 @section('content')
-<div class="container-fluid">
-    <div class="student-detail-header">
+<section class="teacher-attendance-page">
+    <div class="teacher-attendance-hero">
         <div>
-            <h4>Attendance Report</h4>
-            <p class="breadcrum">Teacher / Attendance / Report</p>
+            <span class="teacher-kicker">Attendance Report</span>
+            <h1>Day Wise Attendance</h1>
+            <p>Search by student, class, date, month, or attendance status.</p>
         </div>
         @if($teacher->can_mark_attendance)
-            <a href="{{ route('teacher.attendance.mark') }}" class="fee-btn">
-                <i class="fa-solid fa-calendar-check"></i> Add / Update Attendance
+            <a href="{{ route('teacher.attendance.mark') }}" class="teacher-action primary">
+                <i class="fa-solid fa-calendar-check"></i>
+                <span>Add Today</span>
             </a>
         @endif
     </div>
 
-    <form method="GET" action="{{ route('teacher.attendance') }}" class="row g-2 align-items-end mb-3">
-        <div class="col-md-2">
-            <label class="form-label">Date</label>
-            <input type="date" name="date" value="{{ request('date') }}" class="form-control">
-        </div>
-        <div class="col-md-2">
-            <label class="form-label">Month</label>
-            <input type="month" name="month" value="{{ request('month') }}" class="form-control">
-        </div>
-        @if(($teacher->teacher_type ?? 'coaching') === 'coaching')
-            <div class="col-md-3">
-                <label class="form-label">Assigned Class</label>
-                <select name="class_id" class="form-select">
-                    <option value="">All Assigned Classes</option>
-                    @foreach($classes as $class)
-                        <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                    @endforeach
-                </select>
+    <form method="GET" action="{{ route('teacher.attendance') }}" class="teacher-filter-panel">
+        <div class="teacher-filter-title">
+            <div>
+                <h2>Filters</h2>
+                <p>Use date for one day or month for a wider report.</p>
             </div>
-        @endif
-        <div class="col-md-2">
-            <label class="form-label">Status</label>
-            <select name="status" class="form-select">
-                <option value="">All</option>
-                <option value="p" {{ request('status') == 'p' ? 'selected' : '' }}>Present</option>
-                <option value="a" {{ request('status') == 'a' ? 'selected' : '' }}>Absent</option>
-                <option value="l" {{ request('status') == 'l' ? 'selected' : '' }}>Leave</option>
-            </select>
+            <a href="{{ route('teacher.attendance') }}" class="teacher-action">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>Reset</span>
+            </a>
         </div>
-        <div class="col-md-2">
-            <label class="form-label">Search</label>
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Name / admission">
-        </div>
-        <div class="col-md-2">
-            <button class="fee-btn">Filter</button>
-            <a href="{{ route('teacher.attendance') }}" class="login-detail-btn">Reset</a>
+
+        <div class="teacher-filter-grid report">
+            <label>
+                <span>Date</span>
+                <input type="date" name="date" value="{{ request('date') }}" class="form-control">
+            </label>
+            <label>
+                <span>Month</span>
+                <input type="month" name="month" value="{{ request('month') }}" class="form-control">
+            </label>
+            @if(($teacher->teacher_type ?? 'coaching') === 'coaching')
+                <label>
+                    <span>Assigned Class</span>
+                    <select name="class_id" class="form-select">
+                        <option value="">All Assigned Classes</option>
+                        @foreach($classes as $class)
+                            <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            <label>
+                <span>Status</span>
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="p" {{ request('status') == 'p' ? 'selected' : '' }}>Present</option>
+                    <option value="a" {{ request('status') == 'a' ? 'selected' : '' }}>Absent</option>
+                    <option value="l" {{ request('status') == 'l' ? 'selected' : '' }}>Leave</option>
+                </select>
+            </label>
+            <label>
+                <span>Search</span>
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Name / admission">
+            </label>
+            <div class="teacher-filter-actions">
+                <button class="teacher-action primary" type="submit">
+                    <i class="fa-solid fa-filter"></i>
+                    <span>Filter</span>
+                </button>
+            </div>
         </div>
     </form>
 
-    <div class="card shadow-sm border-0">
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Student</th>
-                        <th>Class / Course</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($attendances as $attendance)
-                        <tr>
-                            <td>{{ \Carbon\Carbon::parse($attendance->date)->format('d M Y') }}</td>
-                            <td>
-                                {{ $attendance->student->first_name ?? '' }} {{ $attendance->student->last_name ?? '' }}
-                                <div class="text-muted small">{{ $attendance->student->admission_number ?? '-' }}</div>
-                            </td>
-                            <td>
-                                @if(($attendance->student->program_type ?? 'coaching') === 'computer')
-                                    {{ $attendance->student->course_name ?? 'Computer Course' }}{{ $attendance->student->course_duration ? ' | '.$attendance->student->course_duration : '' }}
-                                @else
-                                    {{ $attendance->student->class->name ?? '-' }}
-                                @endif
-                            </td>
-                            <td>
-                                @if($attendance->status === 'p')
-                                    <span class="badge bg-success">Present</span>
-                                @elseif($attendance->status === 'a')
-                                    <span class="badge bg-danger">Absent</span>
-                                @else
-                                    <span class="badge bg-warning text-dark">Leave</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="text-center text-muted py-4">No attendance records found</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+    <div class="teacher-panel">
+        <div class="teacher-panel-head">
+            <div>
+                <h2>Attendance Entries</h2>
+                <p>{{ $attendances->total() }} records found</p>
+            </div>
+        </div>
+
+        <div class="teacher-report-list">
+            @forelse($attendances as $attendance)
+                @php
+                    $statusLabel = ['p' => 'Present', 'a' => 'Absent', 'l' => 'Leave'][$attendance->status] ?? 'Unknown';
+                    $statusClass = ['p' => 'present', 'a' => 'absent', 'l' => 'leave'][$attendance->status] ?? '';
+                @endphp
+                <div class="teacher-report-item">
+                    <div class="teacher-report-date">
+                        <strong>{{ \Carbon\Carbon::parse($attendance->date)->format('d') }}</strong>
+                        <span>{{ \Carbon\Carbon::parse($attendance->date)->format('M') }}</span>
+                    </div>
+                    <div class="teacher-report-main">
+                        <strong>{{ $attendance->student->first_name ?? '' }} {{ $attendance->student->last_name ?? '' }}</strong>
+                        <span>{{ $attendance->student->admission_number ?? '-' }}</span>
+                        <em>
+                            @if(($attendance->student->program_type ?? 'coaching') === 'computer')
+                                {{ $attendance->student->course_name ?? 'Computer Course' }}{{ $attendance->student->course_duration ? ' | '.$attendance->student->course_duration : '' }}
+                            @else
+                                {{ $attendance->student->class->name ?? '-' }}
+                            @endif
+                        </em>
+                    </div>
+                    <span class="teacher-status-badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                </div>
+            @empty
+                <div class="teacher-empty">No attendance records found.</div>
+            @endforelse
         </div>
     </div>
 
-    <div class="mt-3">{{ $attendances->links() }}</div>
-</div>
+    <div class="teacher-pagination">{{ $attendances->links() }}</div>
+</section>
 @endsection

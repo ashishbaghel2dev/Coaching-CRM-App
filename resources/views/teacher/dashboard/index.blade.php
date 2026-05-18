@@ -3,156 +3,143 @@
 @section('title', 'Teacher Dashboard')
 
 @section('content')
-<section class="dashboard-main">
-    <div class="student-detail-header">
+<section class="teacher-dashboard">
+    <div class="teacher-hero">
         <div>
-            <h4>Teacher Dashboard</h4>
-            <p class="breadcrum">Dashboard / Teacher / Overview</p>
+            <span class="teacher-kicker">Teacher Dashboard</span>
+            <h1>Welcome, {{ $teacher->name }}</h1>
+            <p>{{ now()->format('l, d M Y') }} attendance and assigned student work in one place.</p>
         </div>
-        <div class="header-btn-box">
-            <a href="{{ route('teacher.attendance.mark') }}" class="fee-btn">
-                <i class="fa-solid fa-calendar-check"></i> Mark Attendance
-            </a>
-            <a href="{{ route('teacher.attendance') }}" class="login-detail-btn">
-                <i class="fa-solid fa-table-list"></i> Attendance Report
-            </a>
-            <a href="{{ route('teacher.timetable') }}" class="login-detail-btn">
-                <i class="fa-solid fa-clock"></i> My Timetable
-            </a>
-            @if($teacher->can_view_pending_fees)
-                <a href="{{ route('teacher.students', ['fee_status' => 'pending']) }}" class="login-detail-btn">
-                    <i class="fa-solid fa-indian-rupee-sign"></i> Pending Fees
+        <div class="teacher-actions">
+            @if($teacher->can_mark_attendance)
+                <a href="{{ route('teacher.attendance.mark') }}" class="teacher-action primary">
+                    <i class="fa-solid fa-calendar-check"></i>
+                    <span>Add Today</span>
                 </a>
             @endif
+            <a href="{{ route('teacher.attendance') }}" class="teacher-action">
+                <i class="fa-solid fa-table-list"></i>
+                <span>Report</span>
+            </a>
+            <a href="{{ route('teacher.timetable') }}" class="teacher-action">
+                <i class="fa-solid fa-clock"></i>
+                <span>Timetable</span>
+            </a>
         </div>
     </div>
 
-    <div class="row g-3 mt-2">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h6>Total Students</h6>
-                    <h4>{{ $totalStudents }}</h4>
-                </div>
-            </div>
+    <div class="teacher-stat-grid">
+        <div class="teacher-stat-card">
+            <span>Total Students</span>
+            <strong>{{ $totalStudents }}</strong>
         </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h6>Active Students</h6>
-                    <h4>{{ $activeStudents }}</h4>
-                </div>
-            </div>
+        <div class="teacher-stat-card">
+            <span>Active Students</span>
+            <strong>{{ $activeStudents }}</strong>
         </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h6>Marked Today</h6>
-                    <h4>{{ $todayAttendance }}</h4>
-                </div>
-            </div>
+        <div class="teacher-stat-card">
+            <span>Marked Today</span>
+            <strong>{{ $todayAttendance }}</strong>
         </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h6>{{ $teacher->can_view_pending_fees ? 'Pending Fees' : 'Fee Access' }}</h6>
-                    <h4>{{ $teacher->can_view_pending_fees ? '₹'.number_format($pendingFees, 0) : 'Restricted' }}</h4>
-                </div>
-            </div>
+        <div class="teacher-stat-card">
+            <span>{{ $teacher->can_view_pending_fees ? 'Pending Fees' : 'Fee Access' }}</span>
+            <strong>{{ $teacher->can_view_pending_fees ? '₹'.number_format($pendingFees, 0) : 'Restricted' }}</strong>
         </div>
     </div>
 
-    <div class="row g-3 mt-2">
-        <div class="col-12">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0">Notifications</h5>
-                        <a href="{{ route('teacher.attendance.mark') }}" class="btn btn-sm btn-outline-primary">Open Attendance</a>
-                    </div>
-                    @forelse($notifications as $notification)
-                        <div class="border-bottom py-2">
+    <div class="teacher-grid">
+        <div class="teacher-panel">
+            <div class="teacher-panel-head">
+                <div>
+                    <h2>Notifications</h2>
+                    <p>Latest teacher updates</p>
+                </div>
+                @if($teacher->can_mark_attendance)
+                    <a href="{{ route('teacher.attendance.mark') }}" class="teacher-link">Open Attendance</a>
+                @endif
+            </div>
+
+            <div class="teacher-feed">
+                @forelse($notifications as $notification)
+                    <div class="teacher-feed-item">
+                        <span class="teacher-feed-icon {{ $notification['type'] ?? 'info' }}">
+                            <i class="fa-solid fa-bell"></i>
+                        </span>
+                        <div>
                             <strong>{{ $notification['title'] }}</strong>
-                            <div class="text-muted small">{{ $notification['message'] }}</div>
-                            <div class="d-flex justify-content-between align-items-center mt-1">
-                                <small class="text-muted">{{ \Carbon\Carbon::parse($notification['created_at'])->diffForHumans() }}</small>
+                            <p>{{ $notification['message'] }}</p>
+                            <div class="teacher-feed-meta">
+                                <small>{{ \Carbon\Carbon::parse($notification['created_at'])->diffForHumans() }}</small>
                                 @if(!empty($notification['action_url']))
-                                    <a href="{{ $notification['action_url'] }}" class="btn btn-sm btn-outline-secondary">Open</a>
+                                    <a href="{{ $notification['action_url'] }}">Open</a>
                                 @endif
                             </div>
                         </div>
-                    @empty
-                        <p class="text-muted mb-0">No notifications right now.</p>
-                    @endforelse
-                </div>
+                    </div>
+                @empty
+                    <div class="teacher-empty">No notifications right now.</div>
+                @endforelse
             </div>
         </div>
 
-        <div class="col-lg-7">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0">Recent Students</h5>
-                        <a href="{{ route('teacher.students') }}" class="btn btn-sm btn-outline-primary">View all</a>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Class / Course</th>
-                                    @if($teacher->can_view_pending_fees)
-                                        <th>Pending Fees</th>
-                                    @else
-                                        <th>Access</th>
-                                    @endif
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentStudents as $student)
-                                    <tr>
-                                        <td>{{ $student->first_name }} {{ $student->last_name }}</td>
-                                        <td>
-                                            @if(($student->program_type ?? 'coaching') === 'computer')
-                                                {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
-                                            @else
-                                                {{ $student->class->name ?? '-' }}
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if($teacher->can_view_pending_fees)
-                                                ₹{{ number_format($student->pending_fees_sum ?? 0, 0) }}
-                                            @else
-                                                Contact/fees restricted
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="3" class="text-center text-muted">No students found</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+        <div class="teacher-panel">
+            <div class="teacher-panel-head">
+                <div>
+                    <h2>Recent Students</h2>
+                    <p>Assigned students only</p>
                 </div>
+                <a href="{{ route('teacher.students') }}" class="teacher-link">View All</a>
+            </div>
+
+            <div class="teacher-student-list">
+                @forelse($recentStudents as $student)
+                    <div class="teacher-student-item">
+                        <div>
+                            <strong>{{ $student->first_name }} {{ $student->last_name }}</strong>
+                            <span>
+                                @if(($student->program_type ?? 'coaching') === 'computer')
+                                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                @else
+                                    {{ $student->class->name ?? '-' }}
+                                @endif
+                            </span>
+                        </div>
+                        <em>
+                            @if($teacher->can_view_pending_fees)
+                                ₹{{ number_format($student->pending_fees_sum ?? 0, 0) }}
+                            @else
+                                Restricted
+                            @endif
+                        </em>
+                    </div>
+                @empty
+                    <div class="teacher-empty">No assigned students found.</div>
+                @endforelse
             </div>
         </div>
 
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0">
-                <div class="card-body">
-                    <h5 class="mb-3">Teacher Access</h5>
-                    <div class="border-bottom py-2">
-                        <strong>Allowed</strong>
-                        <div class="text-muted small">Mark attendance and view pending fee amounts.</div>
-                    </div>
-                    <div class="border-bottom py-2">
-                        <strong>Restricted</strong>
-                        <div class="text-muted small">Student contact details, fee edits, invoices, and admin settings.</div>
-                    </div>
-                    <div class="py-2">
-                        <strong>{{ $pendingFeeStudents }}</strong>
-                        <div class="text-muted small">Students currently have pending fees.</div>
-                    </div>
+        <div class="teacher-panel teacher-access-panel">
+            <div class="teacher-panel-head">
+                <div>
+                    <h2>Teacher Access</h2>
+                    <p>Current account permissions</p>
+                </div>
+            </div>
+            <div class="teacher-access-list">
+                <div>
+                    <i class="fa-solid fa-check"></i>
+                    <span>Allowed</span>
+                    <strong>Attendance and assigned student view</strong>
+                </div>
+                <div>
+                    <i class="fa-solid fa-lock"></i>
+                    <span>Restricted</span>
+                    <strong>Admin settings, fee edits, invoices, and private contact data</strong>
+                </div>
+                <div>
+                    <i class="fa-solid fa-indian-rupee-sign"></i>
+                    <span>Pending Fees</span>
+                    <strong>{{ $pendingFeeStudents }} students currently have pending fees</strong>
                 </div>
             </div>
         </div>

@@ -148,6 +148,7 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     });
 
     Route::prefix('timetables')->name('timetables.')->controller(TimetableController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
     });
@@ -155,6 +156,9 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::prefix('time-slots')->name('time-slots.')->controller(TimeSlotController::class)->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/{timeSlot}/edit', 'edit')->name('edit');
+        Route::put('/{timeSlot}', 'update')->name('update');
+        Route::delete('/{timeSlot}', 'destroy')->name('destroy');
     });
 
     Route::prefix('status')->name('status.')->controller(StatusController::class)->group(function () {

@@ -48,7 +48,7 @@ class TeacherDashboardController extends Controller
         $teacher = $this->currentTeacher();
         $totalStudents = (clone $this->accessibleStudentsQuery($teacher))->count();
         $activeStudents = (clone $this->accessibleStudentsQuery($teacher))->where('status', 'active')->count();
-        $todayAttendance = Attendance::whereDate('date', now()->toDateString())
+        $todayAttendance = Attendance::where('date', now()->toDateString())
             ->whereIn('student_id', (clone $this->accessibleStudentsQuery($teacher))->select('id'))
             ->count();
         $pendingFees = $teacher->can_view_pending_fees
@@ -87,12 +87,12 @@ class TeacherDashboardController extends Controller
                 ->limit(6)
                 ->get()
                 ->map(fn ($notification) => [
-                'type' => $notification->type,
-                'title' => $notification->title,
-                'message' => $notification->message,
-                'action_url' => $notification->action_url,
-                'created_at' => $notification->created_at,
-            ])
+                    'type' => $notification->type,
+                    'title' => $notification->title,
+                    'message' => $notification->message,
+                    'action_url' => $notification->action_url,
+                    'created_at' => $notification->created_at,
+                ])
         )->take(8);
 
         return view('teacher.dashboard.index', compact(
@@ -174,7 +174,7 @@ class TeacherDashboardController extends Controller
 
         $attendances = Attendance::with('student.class')
             ->whereIn('student_id', $accessibleStudentIds)
-            ->when($request->filled('date'), fn ($query) => $query->whereDate('date', $request->date))
+            ->when($request->filled('date'), fn ($query) => $query->where('date', $request->date))
             ->when($request->filled('month'), function ($query) use ($request) {
                 $month = Carbon::parse($request->month.'-01');
                 $query->whereYear('date', $month->year)->whereMonth('date', $month->month);
@@ -205,6 +205,10 @@ class TeacherDashboardController extends Controller
         abort_if(! $teacher->can_view_attendance, 403, 'You do not have attendance access.');
 
         $date = $request->get('date', now()->toDateString());
+        $selectedDate = Carbon::parse($date);
+        $today = now()->toDateString();
+        $isToday = $date === $today;
+        $selectedDay = $selectedDate->format('l');
         $students = collect();
         $attendanceRecords = collect();
 
@@ -223,13 +227,31 @@ class TeacherDashboardController extends Controller
             ->orderBy('first_name')
             ->get();
 
-        $attendanceRecords = Attendance::whereDate('date', $date)
+        $attendanceRecords = Attendance::where('date', $date)
             ->whereIn('student_id', $students->pluck('id'))
             ->pluck('status', 'student_id');
 
+        $attendanceSummary = [
+            'total' => $students->count(),
+            'marked' => $attendanceRecords->count(),
+            'pending' => max(0, $students->count() - $attendanceRecords->count()),
+            'present' => $attendanceRecords->filter(fn ($status) => $status === 'p')->count(),
+            'absent' => $attendanceRecords->filter(fn ($status) => $status === 'a')->count(),
+            'leave' => $attendanceRecords->filter(fn ($status) => $status === 'l')->count(),
+        ];
         $classes = $teacher->teacher_type === 'coaching' ? $teacher->classes : collect();
 
-        return view('teacher.attendance.mark', compact('teacher', 'students', 'classes', 'date', 'attendanceRecords'));
+        return view('teacher.attendance.mark', compact(
+            'teacher',
+            'students',
+            'classes',
+            'date',
+            'today',
+            'isToday',
+            'selectedDay',
+            'attendanceRecords',
+            'attendanceSummary'
+        ));
     }
 
     public function storeAttendance(Request $request)

@@ -1,121 +1,146 @@
 @extends('teacher.layouts.app')
 
-@section('title', 'Mark Attendance')
+@section('title', $isToday ? 'Add Today Attendance' : 'Add Attendance')
 
 @section('content')
-<style>
-.attendance-btn {
-    display: inline-block;
-    padding: 8px 18px;
-    border-radius: 6px;
-    border: 2px solid #ccc;
-    cursor: pointer;
-    font-weight: 600;
-    margin-right: 5px;
-    background: #fff;
-}
-.attendance-radio { display: none; }
-.attendance-radio.p:checked + .attendance-btn.p { background: #28a745; color: #fff; border-color: #28a745; }
-.attendance-radio.a:checked + .attendance-btn.a { background: #dc3545; color: #fff; border-color: #dc3545; }
-.attendance-radio.l:checked + .attendance-btn.l { background: #ffc107; color: #000; border-color: #ffc107; }
-</style>
-
-<div class="container-fluid">
-    <div class="student-detail-header">
+<section class="teacher-attendance-page">
+    <div class="teacher-attendance-hero">
         <div>
-            <h4>Add / Update Attendance</h4>
-            <p class="breadcrum">Teacher / Attendance / Add</p>
+            <span class="teacher-kicker">{{ $isToday ? 'Today Attendance' : 'Day Wise Attendance' }}</span>
+            <h1>{{ $isToday ? 'Add Today Attendance' : 'Add Attendance for '.$selectedDay }}</h1>
+            <p>{{ \Carbon\Carbon::parse($date)->format('d M Y') }} · {{ $selectedDay }}</p>
         </div>
-        <a href="{{ route('teacher.attendance') }}" class="login-detail-btn">View Report</a>
+        <div class="teacher-attendance-date">
+            <strong>{{ \Carbon\Carbon::parse($date)->format('d') }}</strong>
+            <span>{{ \Carbon\Carbon::parse($date)->format('M Y') }}</span>
+        </div>
     </div>
 
-    <form method="GET" action="{{ route('teacher.attendance.mark') }}" class="row g-2 align-items-end mb-3">
-        <div class="col-md-2">
-            <label class="form-label">Date</label>
-            <input type="date" name="date" value="{{ $date }}" class="form-control">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label">Search</label>
-            <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Name / admission no">
-        </div>
-        @if(($teacher->teacher_type ?? 'coaching') === 'coaching')
-            <div class="col-md-3">
-                <label class="form-label">Assigned Class</label>
-                <select name="class_id" class="form-select">
-                    <option value="">All Assigned Classes</option>
-                    @foreach($classes as $class)
-                        <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
-                    @endforeach
-                </select>
+    <div class="teacher-attendance-summary">
+        <div><span>Students</span><strong>{{ $attendanceSummary['total'] }}</strong></div>
+        <div><span>Marked</span><strong>{{ $attendanceSummary['marked'] }}</strong></div>
+        <div><span>Pending</span><strong>{{ $attendanceSummary['pending'] }}</strong></div>
+        <div><span>Present</span><strong>{{ $attendanceSummary['present'] }}</strong></div>
+        <div><span>Absent</span><strong>{{ $attendanceSummary['absent'] }}</strong></div>
+        <div><span>Leave</span><strong>{{ $attendanceSummary['leave'] }}</strong></div>
+    </div>
+
+    <form method="GET" action="{{ route('teacher.attendance.mark') }}" class="teacher-filter-panel">
+        <div class="teacher-filter-title">
+            <div>
+                <h2>{{ $isToday ? 'Today list' : $selectedDay.' list' }}</h2>
+                <p>Search, filter class, or choose another date.</p>
             </div>
-        @endif
-        <div class="col-md-2">
-            <button class="fee-btn">Show Students</button>
-            <a href="{{ route('teacher.attendance.mark') }}" class="login-detail-btn">Reset</a>
+            @unless($isToday)
+                <a href="{{ route('teacher.attendance.mark') }}" class="teacher-action">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <span>Back to Today</span>
+                </a>
+            @endunless
+        </div>
+
+        <div class="teacher-filter-grid">
+            <label>
+                <span>Attendance Date</span>
+                <input type="date" name="date" value="{{ $date }}" class="form-control">
+            </label>
+            <label>
+                <span>Search Student</span>
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control" placeholder="Name / admission no">
+            </label>
+            @if(($teacher->teacher_type ?? 'coaching') === 'coaching')
+                <label>
+                    <span>Assigned Class</span>
+                    <select name="class_id" class="form-select">
+                        <option value="">All Assigned Classes</option>
+                        @foreach($classes as $class)
+                            <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+            @endif
+            <div class="teacher-filter-actions">
+                <button class="teacher-action primary" type="submit">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Show Students</span>
+                </button>
+                <a href="{{ route('teacher.attendance.mark') }}" class="teacher-action">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Reset</span>
+                </a>
+            </div>
         </div>
     </form>
 
-    <form method="POST" action="{{ route('teacher.attendance.store') }}">
+    <form method="POST" action="{{ route('teacher.attendance.store') }}" class="teacher-attendance-form">
         @csrf
         <input type="hidden" name="date" value="{{ $date }}">
         <input type="hidden" name="class_id" value="{{ request('class_id') }}">
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    @if($teacher->can_mark_attendance)
-                        <button type="button" class="btn btn-outline-success btn-sm mark-all" data-status="p">All Present</button>
-                        <button type="button" class="btn btn-outline-danger btn-sm mark-all" data-status="a">All Absent</button>
-                        <button type="button" class="btn btn-outline-warning btn-sm mark-all" data-status="l">All Leave</button>
-                        <button class="fee-btn" {{ $students->isEmpty() ? 'disabled' : '' }}>Save Attendance</button>
-                    @else
-                        <span class="badge bg-warning text-dark">View only access</span>
-                    @endif
-                </div>
 
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Student</th>
-                                <th>Class / Course</th>
-                                <th>Attendance</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($students as $student)
-                                @php($selectedStatus = $attendanceRecords[$student->id] ?? null)
-                                <tr class="attendance-row">
-                                    <td>{{ $student->first_name }} {{ $student->last_name }}</td>
-                                    <td>
-                                        @if(($student->program_type ?? 'coaching') === 'computer')
-                                            {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
-                                        @else
-                                            {{ $student->class->name ?? '-' }}
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($teacher->can_mark_attendance)
-                                            <input type="radio" name="attendance[{{ $student->id }}]" value="p" class="attendance-radio p" id="teacher-p{{ $student->id }}" {{ $selectedStatus === 'p' ? 'checked' : '' }}>
-                                            <label for="teacher-p{{ $student->id }}" class="attendance-btn p">P</label>
-                                            <input type="radio" name="attendance[{{ $student->id }}]" value="a" class="attendance-radio a" id="teacher-a{{ $student->id }}" {{ $selectedStatus === 'a' ? 'checked' : '' }}>
-                                            <label for="teacher-a{{ $student->id }}" class="attendance-btn a">A</label>
-                                            <input type="radio" name="attendance[{{ $student->id }}]" value="l" class="attendance-radio l" id="teacher-l{{ $student->id }}" {{ $selectedStatus === 'l' ? 'checked' : '' }}>
-                                            <label for="teacher-l{{ $student->id }}" class="attendance-btn l">L</label>
-                                        @else
-                                            <span class="text-muted">Attendance view only</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr><td colspan="3" class="text-center text-muted py-4">No assigned students found.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        <div class="teacher-panel">
+            <div class="teacher-panel-head teacher-attendance-tools">
+                <div>
+                    <h2>{{ $isToday ? 'Mark Today' : 'Mark '.$selectedDay }}</h2>
+                    <p>{{ $students->count() }} assigned students visible</p>
                 </div>
+                @if($teacher->can_mark_attendance)
+                    <div class="teacher-tool-buttons">
+                        <button type="button" class="teacher-mini-btn success mark-all" data-status="p">All P</button>
+                        <button type="button" class="teacher-mini-btn danger mark-all" data-status="a">All A</button>
+                        <button type="button" class="teacher-mini-btn warning mark-all" data-status="l">All L</button>
+                    </div>
+                @endif
+            </div>
+
+            <div class="teacher-attendance-list">
+                @forelse($students as $student)
+                    @php($selectedStatus = $attendanceRecords[$student->id] ?? 'p')
+                    <div class="teacher-attendance-row">
+                        <div class="teacher-student-main">
+                            <strong>{{ $student->first_name }} {{ $student->last_name }}</strong>
+                            <span>{{ $student->admission_number ?? $student->student_id ?? 'No admission no' }}</span>
+                            <em>
+                                @if(($student->program_type ?? 'coaching') === 'computer')
+                                    {{ $student->course_name ?? 'Computer Course' }}{{ $student->course_duration ? ' | '.$student->course_duration : '' }}
+                                @else
+                                    {{ $student->class->name ?? '-' }}
+                                @endif
+                            </em>
+                        </div>
+
+                        <div class="teacher-status-group" role="group" aria-label="Attendance for {{ $student->first_name }} {{ $student->last_name }}">
+                            @if($teacher->can_mark_attendance)
+                                <input type="radio" name="attendance[{{ $student->id }}]" value="p" class="attendance-radio p" id="teacher-p{{ $student->id }}" {{ $selectedStatus === 'p' ? 'checked' : '' }}>
+                                <label for="teacher-p{{ $student->id }}" class="attendance-btn p">P</label>
+                                <input type="radio" name="attendance[{{ $student->id }}]" value="a" class="attendance-radio a" id="teacher-a{{ $student->id }}" {{ $selectedStatus === 'a' ? 'checked' : '' }}>
+                                <label for="teacher-a{{ $student->id }}" class="attendance-btn a">A</label>
+                                <input type="radio" name="attendance[{{ $student->id }}]" value="l" class="attendance-radio l" id="teacher-l{{ $student->id }}" {{ $selectedStatus === 'l' ? 'checked' : '' }}>
+                                <label for="teacher-l{{ $student->id }}" class="attendance-btn l">L</label>
+                            @else
+                                <span class="teacher-empty compact">View only</span>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="teacher-empty">No assigned students found.</div>
+                @endforelse
             </div>
         </div>
+
+        @if($teacher->can_mark_attendance)
+            <div class="teacher-save-bar">
+                <div>
+                    <strong>{{ $isToday ? 'Save today attendance' : 'Save '.$selectedDay.' attendance' }}</strong>
+                    <span>{{ \Carbon\Carbon::parse($date)->format('d M Y') }}</span>
+                </div>
+                <button class="teacher-save-btn" {{ $students->isEmpty() ? 'disabled' : '' }}>
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span>Save Attendance</span>
+                </button>
+            </div>
+        @endif
     </form>
-</div>
+</section>
 
 <script>
 document.querySelectorAll('.mark-all').forEach(function (button) {
@@ -125,19 +150,5 @@ document.querySelectorAll('.mark-all').forEach(function (button) {
         });
     });
 });
-
-const teacherAttendanceForm = document.querySelector('form[action="{{ route('teacher.attendance.store') }}"]');
-if (teacherAttendanceForm) {
-    teacherAttendanceForm.addEventListener('submit', function (event) {
-        const missing = Array.from(document.querySelectorAll('.attendance-row')).some(function (row) {
-            return !row.querySelector('.attendance-radio:checked');
-        });
-
-        if (missing) {
-            event.preventDefault();
-            alert('Please mark P, A or L for every listed student.');
-        }
-    });
-}
 </script>
 @endsection

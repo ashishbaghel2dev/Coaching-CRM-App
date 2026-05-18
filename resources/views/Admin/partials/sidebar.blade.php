@@ -1,133 +1,145 @@
-<div class="sidebar">
+@php
+    $menuGroups = [
+        [
+            'label' => 'Main',
+            'items' => [
+                [
+                    'title' => 'Dashboard',
+                    'icon' => 'fa-solid fa-gauge-high',
+                    'active' => request()->routeIs('dashboard') || request()->routeIs('notifications.*'),
+                    'links' => [
+                        ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
+                        ['label' => 'Notifications', 'route' => route('notifications.index'), 'active' => request()->routeIs('notifications.*')],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'label' => 'Students',
+            'items' => [
+                [
+                    'title' => 'Coaching',
+                    'icon' => 'fa-solid fa-users',
+                    'active' => request()->routeIs('students.*', 'classes.*') && request('program_type', 'coaching') !== 'computer',
+                    'links' => [
+                        ['label' => 'Coaching Students', 'route' => route('students.index', ['program_type' => 'coaching']), 'active' => request()->routeIs('students.index') && request('program_type', 'coaching') !== 'computer'],
+                        ['label' => 'Manage Classes', 'route' => route('classes.index'), 'active' => request()->routeIs('classes.*')],
+                        ['label' => 'Add Student', 'route' => route('students.create'), 'active' => request()->routeIs('students.create')],
+                        ['label' => 'Import Students', 'route' => route('students.import.form'), 'active' => request()->routeIs('students.import.*')],
+                    ],
+                ],
+                [
+                    'title' => 'Computer',
+                    'icon' => 'fa-solid fa-computer',
+                    'active' => request('program_type') === 'computer' || request()->routeIs('attendance.computer.*'),
+                    'links' => [
+                        ['label' => 'Computer Students', 'route' => route('students.index', ['program_type' => 'computer']), 'active' => request()->routeIs('students.index') && request('program_type') === 'computer'],
+                        ['label' => 'Computer Attendance', 'route' => route('attendance.computer.index'), 'active' => request()->routeIs('attendance.computer.index')],
+                        ['label' => 'Add Attendance', 'route' => route('attendance.computer.create'), 'active' => request()->routeIs('attendance.computer.create')],
+                        ['label' => 'Computer Fees', 'route' => route('fees.index', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.index') && request('program_type') === 'computer'],
+                        ['label' => 'Bulk Fees', 'route' => route('fees.bulk.form', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.bulk.*') && request('program_type') === 'computer'],
+                        ['label' => 'Computer Bills', 'route' => route('invoices.students', ['program_type' => 'computer']), 'active' => request()->routeIs('invoices.students') && request('program_type') === 'computer'],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'label' => 'Operations',
+            'items' => [
+                [
+                    'title' => 'Teachers',
+                    'icon' => 'fa-solid fa-chalkboard-user',
+                    'active' => request()->routeIs('teachers.*'),
+                    'links' => [
+                        ['label' => 'All Teachers', 'route' => route('teachers.index'), 'active' => request()->routeIs('teachers.index')],
+                        ['label' => 'Add Teacher', 'route' => route('teachers.create'), 'active' => request()->routeIs('teachers.create')],
+                        ['label' => 'Teacher Trash', 'route' => route('teachers.trash.index'), 'active' => request()->routeIs('teachers.trash.*')],
+                    ],
+                ],
+                [
+                    'title' => 'Fees',
+                    'icon' => 'fa-solid fa-indian-rupee-sign',
+                    'active' => request()->routeIs('fees.*', 'invoices.*') && request('program_type', 'coaching') !== 'computer',
+                    'links' => [
+                        ['label' => 'Coaching Fees', 'route' => route('fees.index', ['program_type' => 'coaching']), 'active' => request()->routeIs('fees.index') && request('program_type', 'coaching') !== 'computer'],
+                        ['label' => 'Generate Bulk Fees', 'route' => route('fees.bulk.form', ['program_type' => 'coaching']), 'active' => request()->routeIs('fees.bulk.*') && request('program_type', 'coaching') !== 'computer'],
+                        ['label' => 'Coaching Invoices', 'route' => route('invoices.students', ['program_type' => 'coaching']), 'active' => request()->routeIs('invoices.students') && request('program_type', 'coaching') !== 'computer'],
+                    ],
+                ],
+                [
+                    'title' => 'Academics',
+                    'icon' => 'fa-solid fa-calendar-check',
+                    'active' => request()->routeIs('attendance.*', 'timetables.*', 'time-slots.*'),
+                    'links' => [
+                        ['label' => 'Attendance Report', 'route' => route('attendance.index'), 'active' => request()->routeIs('attendance.index')],
+                        ['label' => 'Add Attendance', 'route' => route('attendance.create'), 'active' => request()->routeIs('attendance.create')],
+                        ['label' => 'Assigned Timetables', 'route' => route('timetables.index'), 'active' => request()->routeIs('timetables.index')],
+                        ['label' => 'Create Timetable', 'route' => route('timetables.create'), 'active' => request()->routeIs('timetables.create')],
+                        ['label' => 'Time Slots', 'route' => route('time-slots.create'), 'active' => request()->routeIs('time-slots.*')],
+                    ],
+                ],
+            ],
+        ],
+        [
+            'label' => 'System',
+            'items' => [
+                [
+                    'title' => 'Settings',
+                    'icon' => 'fa-solid fa-gear',
+                    'active' => request()->routeIs('admin.profile.*', 'admin.credentials.*', 'status.*'),
+                    'links' => [
+                        ['label' => 'Admin Profile', 'route' => route('admin.profile.edit'), 'active' => request()->routeIs('admin.profile.*')],
+                        ['label' => 'Account Credentials', 'route' => route('admin.credentials.index'), 'active' => request()->routeIs('admin.credentials.*')],
+                        ['label' => 'Status Management', 'route' => route('status.index'), 'active' => request()->routeIs('status.*')],
+                    ],
+                ],
+                [
+                    'title' => 'Trash Data',
+                    'icon' => 'fa-solid fa-file-circle-xmark',
+                    'active' => request()->routeIs('students.trash.*', 'fees.trash.*', 'teachers.trash.*'),
+                    'links' => [
+                        ['label' => 'Student Trash', 'route' => route('students.trash.index'), 'active' => request()->routeIs('students.trash.*')],
+                        ['label' => 'Fees Trash', 'route' => route('fees.trash.index'), 'active' => request()->routeIs('fees.trash.*')],
+                        ['label' => 'Teacher Trash', 'route' => route('teachers.trash.index'), 'active' => request()->routeIs('teachers.trash.*')],
+                    ],
+                ],
+            ],
+        ],
+    ];
+@endphp
 
-    <div class="logo">
-        <img src="/logo.png" alt="" class="img-fluid">
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <img src="/logo.png" alt="Youth Group">
+        <div>
+            <strong>Youth Group</strong>
+            <span>Admin Panel</span>
+        </div>
     </div>
 
-    <div class="logo-text">
-        <h3>Youth Group</h3>
-    </div>
+    <nav class="sidebar-nav" aria-label="Admin navigation">
+        @foreach($menuGroups as $group)
+            <div class="sidebar-section">{{ $group['label'] }}</div>
 
-    <hr class="light-hr">
+            @foreach($group['items'] as $item)
+                <div class="accordion-item {{ $item['active'] ? 'active' : '' }}">
+                    <button class="accordion-header" type="button">
+                        <i class="{{ $item['icon'] }}"></i>
+                        <span>{{ $item['title'] }}</span>
+                        <i class="fa-solid fa-chevron-down arrow"></i>
+                    </button>
 
-    <ul class="nav-links">
-
-        <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-gauge-high"></i>
-                <span>Dashboard</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('dashboard') }}">Overview</a></li>
-                <li><a href="{{ route('notifications.index') }}">Notifications</a></li>
-                <li><a href="#">Analytics</a></li>
-            </ul>
-        </li>
-
-        <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-users"></i>
-                <span>Student</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('students.index', ['program_type' => 'coaching']) }}">Coaching Students</a></li>
-                <li><a href="{{ route('classes.index') }}">Manage Classes</a></li>
-                <li><a href="{{ route('students.create') }}">Add New Students</a></li>
-                <li><a href="{{ route('students.import.form') }}">Import Students</a></li>
-            </ul>
-        </li>
-
-        <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-computer"></i>
-                <span>Computer Classes</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('students.index', ['program_type' => 'computer']) }}">Computer Students</a></li>
-                <li><a href="{{ route('attendance.computer.index') }}">Computer Attendance</a></li>
-                <li><a href="{{ route('attendance.computer.create') }}">Add Computer Attendance</a></li>
-                <li><a href="{{ route('fees.index', ['program_type' => 'computer']) }}">Computer Fees</a></li>
-                <li><a href="{{ route('fees.bulk.form', ['program_type' => 'computer']) }}">Computer Bulk Fees</a></li>
-                <li><a href="{{ route('invoices.students', ['program_type' => 'computer']) }}">Computer Bills</a></li>
-            </ul>
-        </li>
-
-        <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-chalkboard-user"></i>
-                <span>Teachers</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('teachers.index') }}">All Teachers</a></li>
-                <li><a href="{{ route('teachers.create') }}">Add Teacher</a></li>
-            </ul>
-        </li>
-
-       
- 
-    <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-gear"></i>
-                <span>Student Fees</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('fees.index', ['program_type' => 'coaching']) }}">Coaching Fees</a></li>
-                <li><a href="{{ route('fees.bulk.form', ['program_type' => 'coaching']) }}">Generate Bulk Fees</a></li>
-                <li><a href="{{ route('invoices.students', ['program_type' => 'coaching']) }}">Coaching Invoices</a></li>
-
-                
-            </ul>
-        </li>
-        <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-calendar-check"></i>
-                <span>Academics</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('attendance.index') }}">Attendance Report</a></li>
-                <li><a href="{{ route('attendance.create') }}">Add Attendance</a></li>
-                <li><a href="{{ route('timetables.create') }}">Create Timetable</a></li>
-                <li><a href="{{ route('time-slots.create') }}">Create Time Slot</a></li>
-            </ul>
-        </li>
-  <li class="accordion-item">
-            <button class="accordion-header">
-                <i class="fa-solid fa-gear"></i>
-                <span>Settings</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('admin.profile.edit') }}">Admin Profile</a></li>
-                <li><a href="{{ route('admin.credentials.index') }}">Account Credentials</a></li>
-                <li><a href="{{ route('status.index') }}">Status Management</a></li>
-            </ul>
-        </li>
-        <li class="accordion-item">
-            <button class="accordion-header">
-             <i class="fa-solid fa-file-circle-xmark"></i>
-                <span>Trash Data</span>
-                <i class="fa-solid fa-chevron-down arrow"></i>
-            </button>
-
-            <ul class="submenu">
-                <li><a href="{{ route('students.trash.index') }}">All Student Trash Data</a></li>
-         
-            </ul>
-        </li>
-
-
-    </ul>
-</div>
+                    <ul class="submenu">
+                        @foreach($item['links'] as $link)
+                            <li>
+                                <a href="{{ $link['route'] }}" class="{{ $link['active'] ? 'active' : '' }}">
+                                    {{ $link['label'] }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endforeach
+        @endforeach
+    </nav>
+</aside>

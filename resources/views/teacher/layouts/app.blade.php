@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
 </head>
-<body class="font">
+<body class="font teacher-shell">
     @include('shared.toasts')
 
     <div class="content-wrapper" id="layout">
@@ -16,7 +16,7 @@
 
         <div class="main">
             @include('admin.partials.navbar')
-            <div class="p-3">
+            <div class="teacher-page">
                 @yield('content')
             </div>
         </div>
