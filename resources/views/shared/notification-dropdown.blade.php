@@ -131,7 +131,8 @@
 
         <div class="notification-list">
             @forelse($navbarNotifications as $item)
-                <a class="notification-item {{ $item->read_at ? '' : 'is-unread' }}" href="{{ $item->action_url ?: '#' }}">
+                @php($notificationActionUrl = ($notificationUser?->role ?? null) === 'admin' ? (data_get($item, 'admin_action_url') ?: data_get($item, 'action_url')) : data_get($item, 'action_url'))
+                <a class="notification-item {{ $item->read_at ? '' : 'is-unread' }}" href="{{ $notificationActionUrl ?: route('notifications.index') }}">
                     <span class="notification-icon notification-{{ $item->type }}">
                         @if($item->type === 'attendance')
                             <i class="fa-solid fa-calendar-check"></i>

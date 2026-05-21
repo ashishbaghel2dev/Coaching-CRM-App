@@ -28,5 +28,8 @@
         <a href="{{ route('student.invoices') }}" class="{{ request()->routeIs('student.invoices') ? 'active' : '' }}">
             <i class="fa-solid fa-receipt"></i> <span>Invoices</span>
         </a>
+        <a href="{{ route('student.profile') }}" class="{{ request()->routeIs('student.profile*') ? 'active' : '' }}">
+            <i class="fa-solid fa-user-pen"></i> <span>Profile</span>
+        </a>
     </nav>
 </aside>

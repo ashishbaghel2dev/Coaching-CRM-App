@@ -7,8 +7,12 @@ use App\Models\AppNotification;
 use App\Models\Attendance;
 use App\Models\Invoice;
 use App\Models\Student;
+use App\Models\StudentProfileUpdateRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StudentPortalController extends Controller
@@ -76,6 +80,92 @@ class StudentPortalController extends Controller
             'recentAttendance',
             'notifications'
         ));
+    }
+
+    public function profile()
+    {
+        $student = $this->currentStudent();
+        $pendingRequest = StudentProfileUpdateRequest::where('student_id', $student->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+
+        return view('student.profile.edit', compact('student', 'pendingRequest'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $student = $this->currentStudent();
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:100',
+            'last_name' => 'nullable|string|max:100',
+            'father_name' => 'required|string|max:150',
+            'email' => 'nullable|email|max:150',
+            'gender' => 'required|in:male,female,other',
+            'date_of_birth' => 'nullable|date|before_or_equal:today',
+            'religion' => 'nullable|string|max:100',
+            'category' => 'nullable|string|max:100',
+            'school_name' => 'nullable|string|max:180',
+            'address' => 'nullable|string|max:1000',
+            'username' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('students', 'username')->ignore($student->id),
+                Rule::unique('users', 'username')->ignore($user->id),
+            ],
+            'password' => 'nullable|string|min:6|confirmed',
+        ]);
+
+        $studentData = collect($validated)
+            ->only([
+                'first_name',
+                'last_name',
+                'father_name',
+                'email',
+                'gender',
+                'date_of_birth',
+                'religion',
+                'category',
+                'school_name',
+                'address',
+                'username',
+            ])
+            ->all();
+
+        if (! empty($validated['password'])) {
+            $studentData['password'] = Hash::make($validated['password']);
+            $studentData['password_changed'] = true;
+        }
+
+        DB::transaction(function () use ($student, $user, $studentData) {
+            StudentProfileUpdateRequest::where('student_id', $student->id)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'rejected',
+                    'reviewed_at' => now(),
+                    'review_note' => 'Replaced by a newer student request.',
+                ]);
+
+            StudentProfileUpdateRequest::create([
+                'student_id' => $student->id,
+                'user_id' => $user?->id,
+                'changes' => $studentData,
+                'status' => 'pending',
+            ]);
+
+            AppNotification::create([
+                'role' => 'admin',
+                'type' => 'info',
+                'title' => 'Student profile update request',
+                'message' => $student->full_name.' submitted profile changes for approval.',
+                'action_url' => route('admin.profile-requests.index'),
+            ]);
+        });
+
+        return back()->with('success', 'Profile update request sent to admin for approval.');
     }
 
     public function fees(Request $request)

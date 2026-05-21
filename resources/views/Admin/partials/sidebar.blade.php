@@ -6,9 +6,10 @@
                 [
                     'title' => 'Dashboard',
                     'icon' => 'fa-solid fa-gauge-high',
-                    'active' => request()->routeIs('dashboard') || request()->routeIs('notifications.*'),
+                    'active' => request()->routeIs('dashboard') || request()->routeIs('admin.analysis.*') || request()->routeIs('notifications.*'),
                     'links' => [
                         ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
+                        ['label' => 'Detailed Analysis', 'route' => route('admin.analysis.index'), 'active' => request()->routeIs('admin.analysis.*')],
                         ['label' => 'Notifications', 'route' => route('notifications.index'), 'active' => request()->routeIs('notifications.*')],
                     ],
                 ],
@@ -86,10 +87,11 @@
                 [
                     'title' => 'Settings',
                     'icon' => 'fa-solid fa-gear',
-                    'active' => request()->routeIs('admin.profile.*', 'admin.credentials.*', 'status.*'),
+                    'active' => request()->routeIs('admin.profile.*', 'admin.profile-requests.*', 'admin.credentials.*', 'status.*'),
                     'links' => [
                         ['label' => 'Admin Profile', 'route' => route('admin.profile.edit'), 'active' => request()->routeIs('admin.profile.*')],
                         ['label' => 'Account Credentials', 'route' => route('admin.credentials.index'), 'active' => request()->routeIs('admin.credentials.*')],
+                        ['label' => 'Profile Requests', 'route' => route('admin.profile-requests.index'), 'active' => request()->routeIs('admin.profile-requests.*')],
                         ['label' => 'Status Management', 'route' => route('status.index'), 'active' => request()->routeIs('status.*')],
                     ],
                 ],

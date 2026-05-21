@@ -118,6 +118,7 @@
 
         .student-main {
             padding: 14px;
+            padding-bottom: 86px;
             min-width: 0;
         }
 
@@ -159,6 +160,114 @@
             border-radius: 8px;
             padding: 14px;
             box-shadow: 0 6px 18px rgba(2, 26, 83, 0.05);
+        }
+
+        .student-dashboard-hero {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            box-shadow: 0 8px 22px rgba(2, 26, 83, 0.06);
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+            padding: 16px;
+        }
+
+        .student-dashboard-hero span {
+            color: #2563eb;
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .student-dashboard-hero h3 {
+            color: #0f172a;
+            font-size: 22px;
+            font-weight: 800;
+            margin: 3px 0;
+        }
+
+        .student-dashboard-hero p {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .student-metric-card {
+            align-items: center;
+            display: flex;
+            gap: 10px;
+            min-height: 88px;
+        }
+
+        .student-metric-card > i {
+            align-items: center;
+            background: #eff6ff;
+            border-radius: 8px;
+            color: #2563eb;
+            display: inline-flex;
+            flex: 0 0 auto;
+            height: 38px;
+            justify-content: center;
+            width: 38px;
+        }
+
+        .student-progress-card strong {
+            color: #021a53;
+            font-size: 18px;
+        }
+
+        .student-progress-track {
+            background: #eef2f7;
+            border-radius: 999px;
+            height: 12px;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .student-progress-track > div {
+            background: #2563eb;
+            border-radius: 999px;
+            height: 100%;
+        }
+
+        .student-profile-grid {
+            display: grid;
+            gap: 14px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .student-profile-grid label {
+            min-width: 0;
+        }
+
+        .student-profile-grid label span {
+            color: #334155;
+            display: block;
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .student-profile-wide {
+            grid-column: 1 / -1;
+        }
+
+        .student-save-bar {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            bottom: 14px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 14px;
+            padding: 12px;
+            position: sticky;
+            z-index: 20;
         }
 
         .metric-value {
@@ -310,6 +419,127 @@
                 font-size: 20px;
             }
         }
+
+        .student-mobile-nav {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.96);
+            border-top: 1px solid #e5e7eb;
+            bottom: 0;
+            box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.12);
+            display: grid;
+            gap: 2px;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            left: 0;
+            padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+            position: fixed;
+            right: 0;
+            z-index: 200;
+        }
+
+        .student-mobile-nav a {
+            align-items: center;
+            border-radius: 8px;
+            color: #64748b;
+            display: inline-flex;
+            flex-direction: column;
+            font-size: 10px;
+            font-weight: 800;
+            gap: 4px;
+            justify-content: center;
+            min-height: 52px;
+            text-decoration: none;
+        }
+
+        .student-mobile-nav a i {
+            font-size: 16px;
+        }
+
+        .student-mobile-nav a.active {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        @media (min-width: 900px) {
+            .student-mobile-nav {
+                display: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .student-sidebar {
+                padding-bottom: 10px;
+            }
+
+            .student-nav {
+                display: none;
+            }
+
+            .student-topbar {
+                padding: 12px;
+            }
+
+            .student-topbar h4 {
+                font-size: 18px;
+            }
+
+            .student-topbar p {
+                font-size: 12px;
+            }
+
+            .student-dashboard-hero {
+                align-items: stretch;
+                flex-direction: column;
+                padding: 14px;
+            }
+
+            .student-dashboard-hero .btn {
+                width: 100%;
+            }
+
+            .student-dashboard-hero h3 {
+                font-size: 20px;
+            }
+
+            .student-metric-card {
+                align-items: flex-start;
+                gap: 8px;
+                min-height: 92px;
+                padding: 12px;
+            }
+
+            .student-metric-card > i {
+                height: 32px;
+                width: 32px;
+            }
+
+            .metric-value {
+                font-size: 19px;
+                overflow-wrap: anywhere;
+            }
+
+            .student-section-head {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .student-section-head .btn {
+                width: 100%;
+            }
+
+            .student-profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .student-save-bar {
+                bottom: 82px;
+                flex-direction: column-reverse;
+            }
+
+            .student-save-bar .btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -332,6 +562,32 @@
             @yield('content')
         </main>
     </div>
+    <nav class="student-mobile-nav" aria-label="Student quick navigation">
+        <a href="{{ route('student.dashboard') }}" class="{{ request()->routeIs('student.dashboard') ? 'active' : '' }}">
+            <i class="fa-solid fa-gauge-high"></i>
+            <span>Home</span>
+        </a>
+        <a href="{{ route('student.fees') }}" class="{{ request()->routeIs('student.fees') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-invoice-dollar"></i>
+            <span>Fees</span>
+        </a>
+        <a href="{{ route('student.attendance') }}" class="{{ request()->routeIs('student.attendance') ? 'active' : '' }}">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>Attend</span>
+        </a>
+        <a href="{{ route('student.timetable') }}" class="{{ request()->routeIs('student.timetable') ? 'active' : '' }}">
+            <i class="fa-solid fa-table-list"></i>
+            <span>Time</span>
+        </a>
+        <a href="{{ route('student.invoices') }}" class="{{ request()->routeIs('student.invoices') ? 'active' : '' }}">
+            <i class="fa-solid fa-receipt"></i>
+            <span>Bills</span>
+        </a>
+        <a href="{{ route('student.profile') }}" class="{{ request()->routeIs('student.profile*') ? 'active' : '' }}">
+            <i class="fa-solid fa-user-pen"></i>
+            <span>Profile</span>
+        </a>
+    </nav>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

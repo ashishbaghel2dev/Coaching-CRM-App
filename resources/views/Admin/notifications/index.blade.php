@@ -71,8 +71,8 @@
                             <div class="text-muted">{{ $notification->message }}</div>
                         </td>
                         <td>
-                            @if($notification->action_url)
-                                <a href="{{ $notification->action_url }}" class="fee-btn">Open</a>
+                            @if($notification->admin_action_url)
+                                <a href="{{ $notification->admin_action_url }}" class="fee-btn">{{ $notification->admin_action_label }}</a>
                             @else
                                 <span class="text-muted">-</span>
                             @endif

@@ -404,133 +404,298 @@ class StudentController
         ]);
     }
 
-    public function import(Request $request)
-    {
-        $request->validate([
-            'student_file' => 'required|file|mimes:csv,txt,xlsx|max:5120',
+ public function import(Request $request)
+{
+    $request->validate([
+        'student_file' => 'required|file|mimes:csv,txt,xlsx|max:5120',
+    ]);
+
+    try {
+        $rows = $this->readStudentImportRows($request->file('student_file'));
+    } catch (\Throwable $e) {
+        return back()->withErrors([
+            'student_file' => $e->getMessage(),
         ]);
+    }
 
-        try {
-            $rows = $this->readStudentImportRows($request->file('student_file'));
-        } catch (\Throwable $e) {
-            return back()->withErrors(['student_file' => $e->getMessage()]);
-        }
+    if (count($rows) <= 1) {
+        return back()->withErrors([
+            'student_file' => 'File me import karne ke liye data nahi mila.',
+        ]);
+    }
 
-        if (count($rows) <= 1) {
-            return back()->withErrors(['student_file' => 'File me import karne ke liye data nahi mila.']);
-        }
+    // Header normalize
+    $headers = array_map(
+        fn ($header) => Str::snake(trim((string) $header)),
+        array_shift($rows)
+    );
 
-        $headers = array_map(fn ($header) => Str::snake(trim((string) $header)), array_shift($rows));
-        $created = 0;
-        $updated = 0;
-        $skipped = [];
+    $created = 0;
+    $updated = 0;
+    $skipped = [];
 
-        DB::transaction(function () use ($rows, $headers, &$created, &$updated, &$skipped) {
-            foreach ($rows as $index => $row) {
-                $rowNumber = $index + 2;
-                $data = $this->normalizeStudentImportRow($headers, $row);
+    DB::transaction(function () use (
+        $rows,
+        $headers,
+        &$created,
+        &$updated,
+        &$skipped
+    ) {
 
-                if (! array_filter($data)) {
-                    continue;
-                }
+        foreach ($rows as $index => $row) {
 
-                foreach (['first_name', 'father_name', 'contact_number'] as $field) {
-                    if (empty($data[$field])) {
-                        $skipped[] = 'Row '.$rowNumber.': '.$field.' missing';
+            $rowNumber = $index + 2;
 
-                        continue 2;
-                    }
-                }
+            // Row normalize
+            $data = $this->normalizeStudentImportRow($headers, $row);
 
-                $programType = in_array(($data['program_type'] ?? 'coaching'), ['coaching', 'computer'])
-                    ? $data['program_type']
-                    : 'coaching';
-                $classId = $programType === 'coaching' ? $this->resolveClassId($data) : null;
-                $studentId = $data['student_id'] ?: 'STU'.now()->format('Ymd').Str::upper(Str::random(5));
-                $admissionNumber = $data['admission_number'] ?: 'ADM'.now()->format('Ymd').Str::upper(Str::random(5));
-                $username = $data['username'] ?: Str::slug($data['first_name'].$studentId, '');
-                $password = $data['password'] ?: 'student123';
+            // Empty row skip
+            if (! array_filter($data)) {
+                continue;
+            }
 
-                $student = Student::where('username', $username)
-                    ->orWhere('student_id', $studentId)
-                    ->orWhere('admission_number', $admissionNumber)
-                    ->first();
+            // Required fields
+            foreach (['first_name', 'father_name', 'contact_number'] as $field) {
 
-                if (! $student && User::where('username', $username)->where('role', '!=', 'student')->exists()) {
-                    $skipped[] = 'Row '.$rowNumber.': username already used by non-student user';
+                if (empty($data[$field])) {
 
-                    continue;
-                }
+                    $skipped[] = 'Row '.$rowNumber.' : '.$field.' missing';
 
-                $user = $student?->user ?: User::where('username', $username)->first();
-                $userData = [
-                    'name' => trim($data['first_name'].' '.($data['last_name'] ?? '')),
-                    'username' => $username,
-                    'phone' => $data['contact_number'],
-                    'role' => 'student',
-                    'status' => ($data['status'] ?? 'active') === 'active' ? 1 : 0,
-                ];
-
-                if (! $user) {
-                    $userData['password'] = $password;
-                    $user = User::create($userData);
-                } else {
-                    if (! empty($data['password'])) {
-                        $userData['password'] = $password;
-                    }
-                    $user->update($userData);
-                }
-
-                $studentData = [
-                    'user_id' => $user->id,
-                    'academic_year' => $data['academic_year'] ?: now()->year.'-'.(now()->year + 1),
-                    'student_id' => $studentId,
-                    'admission_number' => $admissionNumber,
-                    'admission_date' => $this->parseImportDate($data['admission_date'] ?? null) ?: now()->toDateString(),
-                    'status' => in_array(($data['status'] ?? 'active'), ['active', 'inactive']) ? $data['status'] : 'active',
-                    'program_type' => $programType,
-                    'first_name' => $data['first_name'],
-                    'last_name' => $data['last_name'] ?? null,
-                    'class_id' => $classId,
-                    'gender' => in_array(($data['gender'] ?? 'other'), ['male', 'female', 'other']) ? $data['gender'] : 'other',
-                    'date_of_birth' => $this->parseImportDate($data['date_of_birth'] ?? null),
-                    'religion' => $data['religion'] ?? null,
-                    'category' => $data['category'] ?? null,
-                    'father_name' => $data['father_name'],
-                    'father_number' => $data['father_number'] ?? null,
-                    'mother_name' => $data['mother_name'] ?? null,
-                    'mother_number' => $data['mother_number'] ?? null,
-                    'address' => $data['address'] ?? null,
-                    'school_name' => $data['school_name'] ?? null,
-                    'course_name' => $programType === 'computer' ? ($data['course_name'] ?? null) : null,
-                    'course_duration' => $programType === 'computer' ? ($data['course_duration'] ?? null) : null,
-                    'contact_number' => $data['contact_number'],
-                    'email' => $data['email'] ?? null,
-                    'username' => $username,
-                    'notes' => $data['notes'] ?? null,
-                ];
-
-                if (! $student) {
-                    $studentData['password'] = $user->password;
-                    Student::create($studentData);
-                    $created++;
-                } else {
-                    if (! empty($data['password'])) {
-                        $studentData['password'] = $user->password;
-                    }
-                    $student->update($studentData);
-                    $updated++;
+                    continue 2;
                 }
             }
-        });
 
-        $message = 'Import complete. Created: '.$created.', Updated: '.$updated;
-        if ($skipped) {
-            $message .= ', Skipped: '.count($skipped).' ('.implode(' | ', array_slice($skipped, 0, 5)).')';
+            /*
+            |--------------------------------------------------------------------------
+            | Program Type Fix
+            |--------------------------------------------------------------------------
+            */
+
+            
+$data = array_combine(
+    array_map(function ($key) {
+        $key = str_replace("\xEF\xBB\xBF", '', $key); // remove BOM
+        return strtolower(trim($key));
+    }, array_keys($data)),
+    $data
+);
+
+$programType = strtolower(trim($data['program_type'] ?? ''));
+
+if (!in_array($programType, ['coaching', 'computer'])) {
+    $programType = 'coaching';
+}
+
+            /*
+            |--------------------------------------------------------------------------
+            | IDs
+            |--------------------------------------------------------------------------
+            */
+
+            $classId = $programType === 'coaching'
+                ? $this->resolveClassId($data)
+                : null;
+
+            $studentId = ! empty($data['student_id'])
+                ? $data['student_id']
+                : 'STU'.now()->format('Ymd').Str::upper(Str::random(5));
+
+            $admissionNumber = ! empty($data['admission_number'])
+                ? $data['admission_number']
+                : 'ADM'.now()->format('Ymd').Str::upper(Str::random(5));
+
+            $username = ! empty($data['username'])
+                ? $data['username']
+                : Str::slug($data['first_name'].$studentId, '');
+
+            $password = ! empty($data['password'])
+                ? $data['password']
+                : 'student123';
+
+            /*
+            |--------------------------------------------------------------------------
+            | Existing Student Check
+            |--------------------------------------------------------------------------
+            */
+
+            $student = Student::where('username', $username)
+                ->orWhere('student_id', $studentId)
+                ->orWhere('admission_number', $admissionNumber)
+                ->first();
+
+            // Username already used by another role
+            if (
+                ! $student &&
+                User::where('username', $username)
+                    ->where('role', '!=', 'student')
+                    ->exists()
+            ) {
+
+                $skipped[] = 'Row '.$rowNumber.' : username already used';
+
+                continue;
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | User Create / Update
+            |--------------------------------------------------------------------------
+            */
+
+            $user = $student?->user
+                ?: User::where('username', $username)->first();
+
+            $userData = [
+                'name' => trim(
+                    ($data['first_name'] ?? '').' '.($data['last_name'] ?? '')
+                ),
+
+                'username' => $username,
+
+                'phone' => $data['contact_number'] ?? null,
+
+                'role' => 'student',
+
+                'status' => (
+                    ($data['status'] ?? 'active') === 'active'
+                ) ? 1 : 0,
+            ];
+
+            if (! $user) {
+
+                $userData['password'] = $password;
+
+                $user = User::create($userData);
+
+            } else {
+
+                if (! empty($data['password'])) {
+                    $userData['password'] = $password;
+                }
+
+                $user->update($userData);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Student Data
+            |--------------------------------------------------------------------------
+            */
+
+            $studentData = [
+
+                'user_id' => $user->id,
+
+                'academic_year' => ! empty($data['academic_year'])
+                    ? $data['academic_year']
+                    : now()->year.'-'.(now()->year + 1),
+
+                'student_id' => $studentId,
+
+                'admission_number' => $admissionNumber,
+
+                'admission_date' => $this->parseImportDate(
+                    $data['admission_date'] ?? null
+                ) ?: now()->toDateString(),
+
+                'status' => in_array(
+                    ($data['status'] ?? 'active'),
+                    ['active', 'inactive']
+                ) ? $data['status'] : 'active',
+
+                'program_type' => $programType,
+
+                'first_name' => $data['first_name'] ?? null,
+
+                'last_name' => $data['last_name'] ?? null,
+
+                'class_id' => $classId,
+
+                'gender' => in_array(
+                    ($data['gender'] ?? 'other'),
+                    ['male', 'female', 'other']
+                ) ? $data['gender'] : 'other',
+
+                'date_of_birth' => $this->parseImportDate(
+                    $data['date_of_birth'] ?? null
+                ),
+
+                'religion' => $data['religion'] ?? null,
+
+                'category' => $data['category'] ?? null,
+
+                'father_name' => $data['father_name'] ?? null,
+
+                'father_number' => $data['father_number'] ?? null,
+
+                'mother_name' => $data['mother_name'] ?? null,
+
+                'mother_number' => $data['mother_number'] ?? null,
+
+                'address' => $data['address'] ?? null,
+
+                'school_name' => $data['school_name'] ?? null,
+
+                'course_name' => $programType === 'computer'
+                    ? ($data['course_name'] ?? null)
+                    : null,
+
+                'course_duration' => $programType === 'computer'
+                    ? ($data['course_duration'] ?? null)
+                    : null,
+
+                'contact_number' => $data['contact_number'] ?? null,
+
+                'email' => $data['email'] ?? null,
+
+                'username' => $username,
+
+                'notes' => $data['notes'] ?? null,
+            ];
+
+            /*
+            |--------------------------------------------------------------------------
+            | Create / Update Student
+            |--------------------------------------------------------------------------
+            */
+
+            if (! $student) {
+
+                $studentData['password'] = $user->password;
+
+                Student::create($studentData);
+
+                $created++;
+
+            } else {
+
+                if (! empty($data['password'])) {
+                    $studentData['password'] = $user->password;
+                }
+
+                $student->update($studentData);
+
+                $updated++;
+            }
         }
+    });
 
-        return redirect()->route('students.index')->with('success', $message);
+    $message = 'Import complete. Created: '.$created.', Updated: '.$updated;
+
+    if ($skipped) {
+
+        $message .= ', Skipped: '.count($skipped);
+
+        $message .= ' ('.implode(
+            ' | ',
+            array_slice($skipped, 0, 5)
+        ).')';
     }
+
+    return redirect()
+        ->route('students.index')
+        ->with('success', $message);
+}
 
     private function filteredStudentsQuery(Request $request)
     {

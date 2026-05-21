@@ -1906,6 +1906,7 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
 
 .teacher-page {
     padding: 18px;
+    padding-bottom: 18px;
 }
 
 .teacher-sidebar {
@@ -1966,6 +1967,10 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     color: #667085;
     font-size: 14px;
     margin: 6px 0 0;
+}
+
+.teacher-mobile-pulse {
+    display: none;
 }
 
 .teacher-actions {
@@ -2032,6 +2037,24 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
 }
 
+.teacher-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.teacher-stat-card > i {
+    align-items: center;
+    background: #eff6ff;
+    border-radius: 8px;
+    color: #2563eb;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 42px;
+    justify-content: center;
+    width: 42px;
+}
+
 .teacher-stat-card span,
 .teacher-attendance-summary span {
     display: block;
@@ -2054,6 +2077,49 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 14px;
+}
+
+.teacher-progress-panel {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    margin: 0 0 14px;
+    padding: 16px;
+}
+
+.teacher-progress-panel > div:first-child {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.teacher-progress-panel span,
+.teacher-progress-panel small {
+    color: #667085;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.teacher-progress-panel strong {
+    color: #101828;
+    font-size: 18px;
+    font-weight: 850;
+}
+
+.teacher-progress-track {
+    background: #eef2f7;
+    border-radius: 999px;
+    height: 12px;
+    margin: 12px 0 8px;
+    overflow: hidden;
+}
+
+.teacher-progress-track > div {
+    background: #12b76a;
+    border-radius: 999px;
+    height: 100%;
 }
 
 .teacher-panel {
@@ -2443,6 +2509,10 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     margin-top: 14px;
 }
 
+.teacher-mobile-nav {
+    display: none;
+}
+
 @media (max-width: 1180px) {
     .teacher-filter-grid.report,
     .teacher-attendance-summary {
@@ -2520,7 +2590,7 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     }
 
     .teacher-page {
-        padding: 12px;
+        padding: 12px 12px 88px;
     }
 
     .teacher-hero,
@@ -2548,12 +2618,112 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
     .teacher-filter-grid {
         grid-template-columns: 1fr 1fr;
     }
+
+    .teacher-mobile-nav {
+        align-items: center;
+        background: rgba(255, 255, 255, 0.96);
+        border-top: 1px solid #e5e7eb;
+        bottom: 0;
+        box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.12);
+        display: grid;
+        gap: 2px;
+        grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+        left: 0;
+        padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+        position: fixed;
+        right: 0;
+        z-index: 200;
+    }
+
+    .teacher-mobile-nav a {
+        align-items: center;
+        border-radius: 8px;
+        color: #667085;
+        display: inline-flex;
+        flex-direction: column;
+        font-size: 11px;
+        font-weight: 800;
+        gap: 4px;
+        justify-content: center;
+        min-height: 52px;
+        text-decoration: none;
+    }
+
+    .teacher-mobile-nav a i {
+        font-size: 17px;
+    }
+
+    .teacher-mobile-nav a.active {
+        background: #eff6ff;
+        color: #2563eb;
+    }
 }
 
 @media (max-width: 640px) {
+    .teacher-shell .main > .navbar,
+    .teacher-shell .main > nav {
+        position: sticky;
+        top: 0;
+        z-index: 90;
+    }
+
+    .teacher-sidebar {
+        display: none;
+    }
+
+    .teacher-page {
+        padding: 10px 10px 92px;
+    }
+
+    .teacher-hero,
+    .teacher-attendance-hero {
+        padding: 16px;
+    }
+
     .teacher-hero h1,
     .teacher-attendance-hero h1 {
         font-size: 22px;
+    }
+
+    .teacher-hero p {
+        font-size: 13px;
+    }
+
+    .teacher-mobile-pulse {
+        align-items: center;
+        background: #f8fafc;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        display: flex;
+        gap: 8px;
+        justify-content: space-between;
+        margin-top: 12px;
+        padding: 9px 10px;
+    }
+
+    .teacher-mobile-pulse span,
+    .teacher-mobile-pulse strong {
+        font-size: 12px;
+        font-weight: 850;
+    }
+
+    .teacher-mobile-pulse span {
+        color: #2563eb;
+    }
+
+    .teacher-mobile-pulse strong {
+        color: #b42318;
+    }
+
+    .teacher-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .teacher-action {
+        min-height: 46px;
+        padding: 9px 8px;
     }
 
     .teacher-stat-grid,
@@ -2568,9 +2738,40 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
         padding: 13px;
     }
 
+    .teacher-stat-card {
+        align-items: flex-start;
+        gap: 9px;
+    }
+
+    .teacher-stat-card > i {
+        height: 34px;
+        width: 34px;
+    }
+
     .teacher-stat-card strong,
     .teacher-attendance-summary strong {
         font-size: 22px;
+    }
+
+    .teacher-panel-head {
+        padding: 14px;
+    }
+
+    .teacher-panel-head h2 {
+        font-size: 16px;
+    }
+
+    .teacher-feed,
+    .teacher-student-list,
+    .teacher-access-list,
+    .teacher-attendance-list,
+    .teacher-report-list {
+        padding: 6px;
+    }
+
+    .teacher-feed-item {
+        align-items: flex-start;
+        padding: 11px;
     }
 
     .teacher-attendance-row,
@@ -2606,10 +2807,37 @@ box-shadow: rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 
 }
 
 @media (max-width: 430px) {
-    .teacher-stat-grid,
     .teacher-attendance-summary,
     .teacher-filter-grid,
     .teacher-filter-grid.report {
         grid-template-columns: 1fr;
+    }
+
+    .teacher-stat-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .teacher-stat-card {
+        min-height: 94px;
+    }
+
+    .teacher-stat-card span {
+        font-size: 12px;
+    }
+
+    .teacher-stat-card strong {
+        font-size: 20px;
+        overflow-wrap: anywhere;
+    }
+
+    .teacher-progress-panel {
+        padding: 13px;
+    }
+
+    .teacher-progress-panel > div:first-child {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
     }
 }

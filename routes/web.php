@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentFeeController;
+use App\Http\Controllers\Admin\StudentProfileUpdateRequestController;
 use App\Http\Controllers\Admin\StatusController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\AttendanceController;
@@ -43,6 +44,8 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['student.auth'])->prefix('student')->name('student.')->controller(StudentPortalController::class)->group(function () {
     Route::get('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/profile', 'profile')->name('profile');
+    Route::put('/profile', 'updateProfile')->name('profile.update');
     Route::get('/fees', 'fees')->name('fees');
     Route::get('/attendance', 'attendance')->name('attendance');
     Route::get('/timetable', 'timetable')->name('timetable');
@@ -66,6 +69,7 @@ Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->contro
 
 Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/analysis', [DashboardController::class, 'analysis'])->name('admin.analysis.index');
     Route::get('/profile', [AuthController::class, 'editProfile'])->name('admin.profile.edit');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('admin.profile.update');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('admin.profile.password');
@@ -73,6 +77,9 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::patch('/credentials/students/{student}', [AccountCredentialController::class, 'updateStudent'])->name('admin.credentials.students.update');
     Route::patch('/credentials/teachers/{teacher}', [AccountCredentialController::class, 'updateTeacher'])->name('admin.credentials.teachers.update');
     Route::get('/notifications', [AppNotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/profile-requests', [StudentProfileUpdateRequestController::class, 'index'])->name('admin.profile-requests.index');
+    Route::patch('/profile-requests/{profileRequest}/approve', [StudentProfileUpdateRequestController::class, 'approve'])->name('admin.profile-requests.approve');
+    Route::patch('/profile-requests/{profileRequest}/reject', [StudentProfileUpdateRequestController::class, 'reject'])->name('admin.profile-requests.reject');
     Route::get('/classes', [ClassController::class, 'index'])->name('classes.index');
     Route::post('/classes', [ClassController::class, 'store'])->name('classes.store');
     Route::put('/classes/{class}', [ClassController::class, 'update'])->name('classes.update');

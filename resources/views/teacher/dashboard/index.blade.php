@@ -9,6 +9,10 @@
             <span class="teacher-kicker">Teacher Dashboard</span>
             <h1>Welcome, {{ $teacher->name }}</h1>
             <p>{{ now()->format('l, d M Y') }} attendance and assigned student work in one place.</p>
+            <div class="teacher-mobile-pulse">
+                <span>{{ $attendanceCompletionPercent }}% attendance done</span>
+                <strong>{{ $pendingAttendanceToday }} pending</strong>
+            </div>
         </div>
         <div class="teacher-actions">
             @if($teacher->can_mark_attendance)
@@ -30,21 +34,44 @@
 
     <div class="teacher-stat-grid">
         <div class="teacher-stat-card">
-            <span>Total Students</span>
-            <strong>{{ $totalStudents }}</strong>
+            <i class="fa-solid fa-user-graduate"></i>
+            <div>
+                <span>Total Students</span>
+                <strong>{{ $totalStudents }}</strong>
+            </div>
         </div>
         <div class="teacher-stat-card">
-            <span>Active Students</span>
-            <strong>{{ $activeStudents }}</strong>
+            <i class="fa-solid fa-user-check"></i>
+            <div>
+                <span>Active Students</span>
+                <strong>{{ $activeStudents }}</strong>
+            </div>
         </div>
         <div class="teacher-stat-card">
-            <span>Marked Today</span>
-            <strong>{{ $todayAttendance }}</strong>
+            <i class="fa-solid fa-clipboard-check"></i>
+            <div>
+                <span>Marked Today</span>
+                <strong>{{ $todayAttendance }}</strong>
+            </div>
         </div>
         <div class="teacher-stat-card">
-            <span>{{ $teacher->can_view_pending_fees ? 'Pending Fees' : 'Fee Access' }}</span>
-            <strong>{{ $teacher->can_view_pending_fees ? '₹'.number_format($pendingFees, 0) : 'Restricted' }}</strong>
+            <i class="fa-solid {{ $teacher->can_view_pending_fees ? 'fa-indian-rupee-sign' : 'fa-lock' }}"></i>
+            <div>
+                <span>{{ $teacher->can_view_pending_fees ? 'Pending Fees' : 'Fee Access' }}</span>
+                <strong>{{ $teacher->can_view_pending_fees ? '₹'.number_format($pendingFees, 0) : 'Restricted' }}</strong>
+            </div>
         </div>
+    </div>
+
+    <div class="teacher-progress-panel">
+        <div>
+            <span>Today Attendance</span>
+            <strong>{{ $attendanceCompletionPercent }}% complete</strong>
+        </div>
+        <div class="teacher-progress-track" aria-label="Today attendance completion">
+            <div style="width: {{ min(100, $attendanceCompletionPercent) }}%"></div>
+        </div>
+        <small>{{ $todayAttendance }} marked out of {{ $totalStudents }} assigned students. {{ $pendingAttendanceToday }} pending.</small>
     </div>
 
     <div class="teacher-grid">

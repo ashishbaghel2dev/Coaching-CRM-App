@@ -26,10 +26,16 @@
     color: #111827;
     font-size: 24px;
 }
+.metric-card small {
+    color: #64748b;
+}
 .analytics-grid {
     display: grid;
     grid-template-columns: 1.2fr 0.8fr;
     gap: 16px;
+}
+.analytics-grid.three-col {
+    grid-template-columns: repeat(3, 1fr);
 }
 .dash-panel {
     border: 1px solid #e5e7eb;
@@ -76,6 +82,28 @@
     background: conic-gradient(#2563eb 0 var(--coaching), #10b981 var(--coaching) 100%);
     border: 10px solid #f8fafc;
 }
+.donut-chart {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: conic-gradient(#16a34a 0 var(--paid), #f59e0b var(--paid) var(--partial), #dc2626 var(--partial) 100%);
+    display: grid;
+    place-items: center;
+}
+.donut-chart::after {
+    content: attr(data-label);
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    color: #111827;
+    font-weight: 700;
+    text-align: center;
+    font-size: 18px;
+    box-shadow: inset 0 0 0 1px #e5e7eb;
+}
 .legend-dot {
     display: inline-block;
     width: 10px;
@@ -109,8 +137,66 @@
 .stack-p { background: #16a34a; }
 .stack-a { background: #dc2626; }
 .stack-l { background: #f59e0b; }
+.rank-list {
+    display: grid;
+    gap: 12px;
+}
+.rank-row {
+    display: grid;
+    grid-template-columns: minmax(86px, 150px) 1fr 42px;
+    gap: 10px;
+    align-items: center;
+}
+.rank-label {
+    color: #334155;
+    font-weight: 600;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.rank-value {
+    color: #475569;
+    font-size: 13px;
+    text-align: right;
+}
+.rank-track {
+    height: 12px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    overflow: hidden;
+}
+.rank-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #2563eb;
+}
+.rank-fill.green { background: #10b981; }
+.rank-fill.orange { background: #f59e0b; }
+.mini-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.mini-table th,
+.mini-table td {
+    padding: 9px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+.mini-table th {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.mini-table td {
+    color: #334155;
+}
+.graph-note {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 8px;
+}
 @media (max-width: 900px) {
-    .analytics-grid { grid-template-columns: 1fr; }
+    .analytics-grid,
+    .analytics-grid.three-col { grid-template-columns: 1fr; }
 }
 </style>
 
@@ -131,6 +217,72 @@
         <div class="metric-card"><h6>Fees Collected</h6><h3>₹{{ number_format($stats['fees_collected'], 0) }}</h3></div>
         <div class="metric-card"><h6>Pending Fees</h6><h3>₹{{ number_format($stats['fees_pending'], 0) }}</h3></div>
         <div class="metric-card"><h6>Marked Today</h6><h3>{{ number_format($stats['attendance_today']) }}</h3></div>
+    </div>
+
+    <div class="analytics-grid three-col mb-4">
+        <div class="dash-panel">
+            <h5 class="mb-3">Fee Status Graph</h5>
+            @php($totalFeeAmount = max(1, $feeStatusGraph->sum('amount')))
+            @php($paidPercent = ($feeStatusGraph->firstWhere('status', 'paid')['amount'] ?? 0) / $totalFeeAmount * 100)
+            @php($partialPercent = $paidPercent + (($feeStatusGraph->firstWhere('status', 'partial')['amount'] ?? 0) / $totalFeeAmount * 100))
+            <div class="pie-wrap">
+                <div class="donut-chart" data-label="{{ round($paidPercent) }}% Paid" style="--paid: {{ $paidPercent }}%; --partial: {{ $partialPercent }}%"></div>
+                <div class="w-100">
+                    <table class="mini-table">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th class="text-end">Records</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($feeStatusGraph as $row)
+                                <tr>
+                                    <td><span class="legend-dot" style="background:{{ $row['color'] }}"></span>{{ $row['label'] }}</td>
+                                    <td class="text-end">{{ number_format($row['count']) }}</td>
+                                    <td class="text-end">₹{{ number_format($row['amount'], 0) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-panel">
+            <h5 class="mb-3">Class-wise Students</h5>
+            @php($maxClassStudents = max(1, $classDistribution->max('count') ?? 0))
+            <div class="rank-list">
+                @forelse($classDistribution as $row)
+                    <div class="rank-row">
+                        <div class="rank-label">{{ $row['label'] }}</div>
+                        <div class="rank-track"><div class="rank-fill" style="width: {{ ($row['count'] / $maxClassStudents) * 100 }}%"></div></div>
+                        <div class="rank-value">{{ $row['count'] }}</div>
+                    </div>
+                @empty
+                    <p class="text-muted mb-0">No class data yet.</p>
+                @endforelse
+            </div>
+            <div class="graph-note">Top coaching classes by student count.</div>
+        </div>
+
+        <div class="dash-panel">
+            <h5 class="mb-3">Computer Course Mix</h5>
+            @php($maxCourseStudents = max(1, $computerCourseGraph->max('count') ?? 0))
+            <div class="rank-list">
+                @forelse($computerCourseGraph as $row)
+                    <div class="rank-row">
+                        <div class="rank-label">{{ $row->label }}</div>
+                        <div class="rank-track"><div class="rank-fill green" style="width: {{ ($row->count / $maxCourseStudents) * 100 }}%"></div></div>
+                        <div class="rank-value">{{ $row->count }}</div>
+                    </div>
+                @empty
+                    <p class="text-muted mb-0">No computer course data yet.</p>
+                @endforelse
+            </div>
+            <div class="graph-note">Course-wise computer students.</div>
+        </div>
     </div>
 
     <div class="analytics-grid mb-4">
@@ -162,6 +314,20 @@
                     <p><span class="legend-dot" style="background:#2563eb"></span>Coaching: {{ $programPie['values'][0] }}</p>
                     <p><span class="legend-dot" style="background:#10b981"></span>Computer: {{ $programPie['values'][1] }}</p>
                 </div>
+            </div>
+            <hr>
+            <h6 class="mb-3">Teacher Type</h6>
+            @php($maxTeacherType = max(1, $teacherTypeGraph->max('count') ?? 0))
+            <div class="rank-list">
+                @forelse($teacherTypeGraph as $row)
+                    <div class="rank-row">
+                        <div class="rank-label">{{ ucfirst($row->label) }}</div>
+                        <div class="rank-track"><div class="rank-fill orange" style="width: {{ ($row->count / $maxTeacherType) * 100 }}%"></div></div>
+                        <div class="rank-value">{{ $row->count }}</div>
+                    </div>
+                @empty
+                    <p class="text-muted mb-0">No teacher data yet.</p>
+                @endforelse
             </div>
         </div>
     </div>
@@ -199,7 +365,7 @@
                     <div class="d-flex justify-content-between align-items-center mt-2">
                         <small class="text-muted">{{ \Carbon\Carbon::parse($notification['created_at'])->diffForHumans() }}</small>
                         @if(!empty($notification['action_url']))
-                            <a href="{{ $notification['action_url'] }}" class="btn btn-sm btn-outline-primary">Open</a>
+                            <a href="{{ $notification['action_url'] }}" class="btn btn-sm btn-outline-primary">{{ $notification['action_label'] ?? 'Open' }}</a>
                         @endif
                     </div>
                 </div>

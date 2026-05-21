@@ -95,11 +95,17 @@ class TeacherDashboardController extends Controller
                 ])
         )->take(8);
 
+        $attendanceCompletionPercent = $totalStudents > 0
+            ? round(($todayAttendance / $totalStudents) * 100)
+            : 0;
+
         return view('teacher.dashboard.index', compact(
             'teacher',
             'totalStudents',
             'activeStudents',
             'todayAttendance',
+            'pendingAttendanceToday',
+            'attendanceCompletionPercent',
             'pendingFees',
             'pendingFeeStudents',
             'recentStudents',

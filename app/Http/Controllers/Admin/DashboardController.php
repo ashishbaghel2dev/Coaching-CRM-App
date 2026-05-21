@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin; // Note the updated namespace
 
 use App\Models\AppNotification;
 use App\Models\Attendance;
+use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\Teacher;
@@ -63,6 +64,59 @@ class DashboardController
                 ];
             })->values();
 
+            $feeStatusGraph = collect(['paid', 'unpaid', 'partial'])->map(function ($status) {
+                $query = StudentFee::where('status', $status);
+
+                return [
+                    'status' => $status,
+                    'label' => ucfirst($status),
+                    'count' => (clone $query)->count(),
+                    'amount' => (float) $query->sum(DB::raw('amount - COALESCE(discount, 0)')),
+                    'color' => [
+                        'paid' => '#16a34a',
+                        'unpaid' => '#dc2626',
+                        'partial' => '#f59e0b',
+                    ][$status],
+                ];
+            })->values();
+
+            $classDistribution = ClassModel::withCount(['students as students_count' => function ($query) {
+                $query->where('program_type', 'coaching');
+            }])
+                ->orderByDesc('students_count')
+                ->orderBy('name')
+                ->limit(8)
+                ->get(['id', 'name'])
+                ->map(fn ($class) => [
+                    'label' => $class->name,
+                    'count' => $class->students_count,
+                ]);
+
+            $unassignedClassCount = Student::where('program_type', 'coaching')
+                ->whereNull('class_id')
+                ->count();
+
+            if ($unassignedClassCount > 0) {
+                $classDistribution->push([
+                    'label' => 'Not Assigned',
+                    'count' => $unassignedClassCount,
+                ]);
+            }
+
+            $computerCourseGraph = Student::where('program_type', 'computer')
+                ->selectRaw("COALESCE(NULLIF(course_name, ''), 'Not Assigned') as label")
+                ->selectRaw('COUNT(*) as count')
+                ->groupBy('label')
+                ->orderByDesc('count')
+                ->limit(8)
+                ->get();
+
+            $teacherTypeGraph = Teacher::selectRaw("COALESCE(NULLIF(teacher_type, ''), 'General') as label")
+                ->selectRaw('COUNT(*) as count')
+                ->groupBy('label')
+                ->orderByDesc('count')
+                ->get();
+
             $recentFees = StudentFee::with('student:id,first_name,last_name,admission_number')
                 ->latest()
                 ->limit(6)
@@ -84,6 +138,7 @@ class DashboardController
                     'title' => 'Today attendance pending',
                     'message' => $pendingAttendanceStudents.' active students still need today attendance. Please complete it.',
                     'action_url' => route('attendance.create'),
+                    'action_label' => 'Mark Attendance',
                     'created_at' => now(),
                 ]);
             }
@@ -99,7 +154,8 @@ class DashboardController
                     'type' => $notification->type,
                     'title' => $notification->title,
                     'message' => $notification->message,
-                    'action_url' => $notification->action_url,
+                    'action_url' => $notification->admin_action_url,
+                    'action_label' => $notification->admin_action_label,
                     'created_at' => $notification->created_at,
                 ]);
 
@@ -110,6 +166,10 @@ class DashboardController
                 'programPie',
                 'feeBars',
                 'attendanceBars',
+                'feeStatusGraph',
+                'classDistribution',
+                'computerCourseGraph',
+                'teacherTypeGraph',
                 'recentFees',
                 'recentStudents',
                 'notifications'
@@ -117,5 +177,162 @@ class DashboardController
         });
 
         return view('admin.dashboard', $dashboardData);
+    }
+
+    public function analysis()
+    {
+        $studentBase = Student::query();
+        $feeNetAmount = 'amount - COALESCE(discount, 0)';
+
+        $summary = [
+            'total_students' => (clone $studentBase)->count(),
+            'active_students' => (clone $studentBase)->where('status', 'active')->count(),
+            'inactive_students' => (clone $studentBase)->where('status', 'inactive')->count(),
+            'coaching_students' => (clone $studentBase)->where('program_type', 'coaching')->count(),
+            'computer_students' => (clone $studentBase)->where('program_type', 'computer')->count(),
+            'total_teachers' => Teacher::count(),
+            'active_teachers' => Teacher::where('is_active', true)->count(),
+            'inactive_teachers' => Teacher::where('is_active', false)->count(),
+            'total_fees' => (float) StudentFee::sum(DB::raw($feeNetAmount)),
+            'paid_fees' => (float) StudentFee::where('status', 'paid')->sum(DB::raw($feeNetAmount)),
+            'pending_fees' => (float) StudentFee::whereIn('status', ['unpaid', 'partial'])->sum(DB::raw($feeNetAmount)),
+            'paid_fee_records' => StudentFee::where('status', 'paid')->count(),
+            'pending_fee_records' => StudentFee::whereIn('status', ['unpaid', 'partial'])->count(),
+        ];
+
+        $summary['collection_percent'] = $summary['total_fees'] > 0
+            ? round(($summary['paid_fees'] / $summary['total_fees']) * 100, 1)
+            : 0;
+
+        $feeByProgram = StudentFee::query()
+            ->join('students', 'students.id', '=', 'student_fees.student_id')
+            ->selectRaw("COALESCE(students.program_type, 'coaching') as program_type")
+            ->selectRaw("SUM(CASE WHEN student_fees.status = 'paid' THEN {$feeNetAmount} ELSE 0 END) as paid")
+            ->selectRaw("SUM(CASE WHEN student_fees.status IN ('unpaid', 'partial') THEN {$feeNetAmount} ELSE 0 END) as pending")
+            ->selectRaw("SUM({$feeNetAmount}) as total")
+            ->groupBy('students.program_type')
+            ->get()
+            ->keyBy('program_type');
+
+        $classBreakdown = ClassModel::with(['students' => function ($query) {
+            $query->where('program_type', 'coaching')
+                ->orderBy('first_name')
+                ->orderBy('last_name')
+                ->select('id', 'first_name', 'last_name', 'admission_number', 'class_id', 'status');
+        }])
+            ->withCount(['students as students_count' => function ($query) {
+                $query->where('program_type', 'coaching');
+            }])
+            ->orderBy('name')
+            ->get();
+
+        $unassignedCoachingStudents = Student::where('program_type', 'coaching')
+            ->whereNull('class_id')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'admission_number', 'status']);
+
+        $computerCourseBreakdown = Student::where('program_type', 'computer')
+            ->selectRaw("COALESCE(NULLIF(course_name, ''), 'Not Assigned') as course_name")
+            ->selectRaw("COALESCE(NULLIF(course_duration, ''), '-') as course_duration")
+            ->selectRaw('COUNT(*) as students_count')
+            ->groupBy('course_name', 'course_duration')
+            ->orderBy('course_name')
+            ->get();
+
+        $computerStudents = Student::where('program_type', 'computer')
+            ->orderBy('course_name')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'admission_number', 'course_name', 'course_duration', 'status']);
+
+        $teacherBreakdown = Teacher::selectRaw("COALESCE(NULLIF(teacher_type, ''), 'General') as teacher_type")
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
+            ->groupBy('teacher_type')
+            ->orderBy('teacher_type')
+            ->get();
+
+        $teachers = Teacher::orderBy('name')
+            ->get(['id', 'name', 'employee_code', 'teacher_type', 'phone', 'specialization', 'is_active']);
+
+        $pendingFees = StudentFee::with('student:id,first_name,last_name,admission_number,program_type,class_id,course_name')
+            ->whereIn('status', ['unpaid', 'partial'])
+            ->latest()
+            ->limit(20)
+            ->get(['id', 'student_id', 'fees_of_month', 'amount', 'discount', 'status', 'created_at']);
+
+        $siblingGroups = Student::with([
+            'class:id,name',
+            'fees' => function ($query) {
+                $query->select('id', 'student_id', 'amount', 'discount', 'status');
+            },
+        ])
+            ->whereNotNull('sibling_group_id')
+            ->orderBy('sibling_group_id')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get([
+                'id',
+                'sibling_group_id',
+                'first_name',
+                'last_name',
+                'admission_number',
+                'program_type',
+                'class_id',
+                'course_name',
+                'father_name',
+                'father_number',
+                'status',
+            ])
+            ->groupBy('sibling_group_id')
+            ->filter(fn ($students) => $students->count() > 1)
+            ->map(function ($students, $groupId) {
+                $fees = $students->flatMap->fees;
+                $feeTotal = $fees->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+                $feePaid = $fees
+                    ->where('status', 'paid')
+                    ->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+                $feePending = $fees
+                    ->whereIn('status', ['unpaid', 'partial'])
+                    ->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+
+                return [
+                    'group_id' => $groupId,
+                    'father_name' => $students->pluck('father_name')->filter()->first() ?? '-',
+                    'father_number' => $students->pluck('father_number')->filter()->first() ?? '-',
+                    'students_count' => $students->count(),
+                    'active_students' => $students->where('status', 'active')->count(),
+                    'programs' => $students->pluck('program_type')->filter()->unique()->map(fn ($program) => ucfirst($program))->implode(', '),
+                    'fee_total' => $feeTotal,
+                    'fee_paid' => $feePaid,
+                    'fee_pending' => $feePending,
+                    'students' => $students,
+                ];
+            })
+            ->values();
+
+        $siblingSummary = [
+            'families' => $siblingGroups->count(),
+            'students' => $siblingGroups->sum('students_count'),
+            'active_students' => $siblingGroups->sum('active_students'),
+            'fee_total' => $siblingGroups->sum('fee_total'),
+            'fee_paid' => $siblingGroups->sum('fee_paid'),
+            'fee_pending' => $siblingGroups->sum('fee_pending'),
+        ];
+
+        return view('admin.analysis.index', compact(
+            'summary',
+            'feeByProgram',
+            'classBreakdown',
+            'unassignedCoachingStudents',
+            'computerCourseBreakdown',
+            'computerStudents',
+            'teacherBreakdown',
+            'teachers',
+            'pendingFees',
+            'siblingGroups',
+            'siblingSummary'
+        ));
     }
 }

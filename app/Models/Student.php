@@ -122,4 +122,9 @@ class Student extends Model
         return $this->belongsToMany(Teacher::class, 'teacher_student_access', 'student_id', 'teacher_id')
             ->withTimestamps();
     }
+
+    public function profileUpdateRequests()
+    {
+        return $this->hasMany(StudentProfileUpdateRequest::class);
+    }
 }

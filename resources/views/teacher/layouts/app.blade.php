@@ -22,6 +22,32 @@
         </div>
     </div>
 
+    @php($mobileTeacherProfile = auth()->user()?->teacher)
+    <nav class="teacher-mobile-nav" aria-label="Teacher quick navigation">
+        <a href="{{ route('teacher.dashboard') }}" class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
+            <i class="fa-solid fa-gauge-high"></i>
+            <span>Home</span>
+        </a>
+        <a href="{{ route('teacher.students') }}" class="{{ request()->routeIs('teacher.students') ? 'active' : '' }}">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Students</span>
+        </a>
+        @if($mobileTeacherProfile?->can_mark_attendance)
+            <a href="{{ route('teacher.attendance.mark') }}" class="{{ request()->routeIs('teacher.attendance.mark') ? 'active' : '' }}">
+                <i class="fa-solid fa-calendar-plus"></i>
+                <span>Mark</span>
+            </a>
+        @endif
+        <a href="{{ route('teacher.attendance') }}" class="{{ request()->routeIs('teacher.attendance') ? 'active' : '' }}">
+            <i class="fa-solid fa-table-list"></i>
+            <span>Report</span>
+        </a>
+        <a href="{{ route('teacher.timetable') }}" class="{{ request()->routeIs('teacher.timetable') ? 'active' : '' }}">
+            <i class="fa-solid fa-clock"></i>
+            <span>Time</span>
+        </a>
+    </nav>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
