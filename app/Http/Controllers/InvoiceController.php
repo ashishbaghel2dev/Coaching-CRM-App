@@ -39,12 +39,30 @@ public function downloadBill($id)
     ->download(); // Download
 }
 
+public function previewCombinedBill($id)
+{
+    $invoice = $this->getCombinedInvoiceData($id);
+
+    return $this->invoicePdf($invoice)
+        ->name('Combined-Bill-'.$invoice['invoice_no'].'.pdf')
+        ->inline();
+}
+
+public function downloadCombinedBill($id)
+{
+    $invoice = $this->getCombinedInvoiceData($id);
+
+    return $this->invoicePdf($invoice)
+        ->name('Combined-Bill-'.$invoice['invoice_no'].'.pdf')
+        ->download();
+}
+
 public function studentInvoiceList(Request $request)
 {
     $classes = ClassModel::all();
     $programType = $request->get('program_type');
 
-    $students = Student::with('class')
+    $students = Student::with(['class', 'fees'])
         ->when(in_array($programType, ['coaching', 'computer']), function ($query) use ($programType) {
             $query->where('program_type', $programType);
         })
@@ -245,6 +263,70 @@ private function getInvoiceData($id, $saveInvoice = false)
         'total'          => $totalAmount,
         'total_in_words' => $amountInWords,
         'invoice_date'   => now()->format('d-m-Y'),
+    ];
+}
+
+private function getCombinedInvoiceData($id)
+{
+    $student = Student::with('class')->findOrFail($id);
+
+    $familyStudents = Student::with('class')
+        ->where(function ($query) use ($student) {
+            $query->where('id', $student->id);
+
+            if ($student->sibling_group_id) {
+                $query->orWhere('sibling_group_id', $student->sibling_group_id);
+            }
+        })
+        ->orderByRaw('id = ? desc', [$student->id])
+        ->orderBy('first_name')
+        ->get();
+
+    $lastInvoice = DB::table('invoices')->max('invoice_no');
+    $billNumber = $lastInvoice ? $lastInvoice + 1 : 1;
+
+    $feesData = StudentFee::with('student.class')
+        ->whereIn('student_id', $familyStudents->pluck('id'))
+        ->where('status', 'unpaid')
+        ->orderBy('student_id')
+        ->get();
+
+    $feesArray = [];
+    foreach ($feesData as $fee) {
+        $feeStudent = $fee->student;
+        $feesArray[] = [
+            'id' => $fee->id,
+            'student_name' => trim($feeStudent->first_name.' '.$feeStudent->last_name),
+            'month' => $fee->fees_of_month,
+            'amount' => $fee->amount,
+        ];
+    }
+
+    $totalAmount = collect($feesArray)->sum('amount');
+    $programTypes = $familyStudents->pluck('program_type')->unique();
+
+    return [
+        'invoice_no' => $billNumber,
+        'business_name' => $programTypes->count() === 1 && $programTypes->first() === 'computer'
+            ? 'YOUTH COMPUTER CLASSES'
+            : ($programTypes->count() === 1 ? 'YOUTH COACHING CENTER' : 'YOUTH GROUP'),
+        'program_type' => $programTypes->count() === 1 ? $programTypes->first() : 'combined',
+        'student_name' => $familyStudents->map(fn ($familyStudent) => $familyStudent->full_name)->implode(', '),
+        'class' => $familyStudents->map(function ($familyStudent) {
+            if (($familyStudent->program_type ?? 'coaching') === 'computer') {
+                return $familyStudent->course_name ?: '-';
+            }
+
+            return $familyStudent->class->name ?? '-';
+        })->unique()->implode(', '),
+        'course_duration' => null,
+        'fathername' => $student->father_name,
+        'contact' => $student->contact_number,
+        'fees' => $feesArray,
+        'total' => $totalAmount,
+        'total_in_words' => ucfirst($this->convertNumberToWords($totalAmount)),
+        'invoice_date' => now()->format('d-m-Y'),
+        'is_combined' => true,
     ];
 }
 

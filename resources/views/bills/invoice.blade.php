@@ -258,11 +258,11 @@
     <table class="info-table">
         <tr>
             <td>
-                <span class="label">Student Name</span>
+                <span class="label">{{ ($invoice['is_combined'] ?? false) ? 'Student Names' : 'Student Name' }}</span>
                 <span class="value">{{ $invoice['student_name'] }}</span>
             </td>
             <td>
-                <span class="label">{{ ($invoice['program_type'] ?? 'coaching') === 'computer' ? 'Course' : 'Class' }}</span>
+                <span class="label">{{ ($invoice['program_type'] ?? 'coaching') === 'computer' ? 'Course' : 'Class / Course' }}</span>
                 <span class="value">{{ $invoice['class'] }}</span>
             </td>
         </tr>
@@ -305,7 +305,12 @@
         @foreach ($invoice['fees'] as $index => $fee)
             <tr>
                 <td class="serial-col">{{ $index + 1 }}</td>
-                <td class="month">{{ $fee['month'] }}</td>
+                <td class="month">
+                    @if(! empty($fee['student_name']))
+                        {{ $fee['student_name'] }} - 
+                    @endif
+                    {{ $fee['month'] }}
+                </td>
                 <td class="amount-col">{{ number_format($fee['amount'], 2) }}</td>
             </tr>
         @endforeach

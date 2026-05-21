@@ -48,8 +48,9 @@ class StudentController
     public function create()
     {
         $classes = ClassModel::orderBy('name')->get(['id', 'name']);
+        $siblingStudents = $this->siblingCandidateStudents();
 
-        return view('admin.students.create', compact('classes'));
+        return view('admin.students.create', compact('classes', 'siblingStudents'));
     }
 
     public function importForm()
@@ -92,6 +93,8 @@ class StudentController
             'password' => 'required|min:6',
             'status' => 'nullable|in:active,inactive',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'sibling_ids' => 'nullable|array',
+            'sibling_ids.*' => 'integer|exists:students,id',
         ]);
 
         // 📸 Image Upload (public folder)
@@ -118,7 +121,10 @@ class StudentController
             $validated['course_duration'] = null;
         }
 
-        DB::transaction(function () use (&$validated) {
+        $siblingIds = $validated['sibling_ids'] ?? [];
+        unset($validated['sibling_ids']);
+
+        DB::transaction(function () use (&$validated, $siblingIds) {
             $user = User::create([
                 'name' => trim($validated['first_name'].' '.($validated['last_name'] ?? '')),
                 'username' => $validated['username'],
@@ -131,7 +137,8 @@ class StudentController
             $validated['user_id'] = $user->id;
             $validated['password'] = $user->password;
 
-            Student::create($validated);
+            $student = Student::create($validated);
+            $this->syncSiblingGroup($student, $siblingIds);
         });
 
         return redirect()->route('students.index', ['program_type' => $validated['program_type']])
@@ -188,8 +195,9 @@ class StudentController
     {
         $student = Student::findOrFail($id);
         $classes = ClassModel::orderBy('name')->get(['id', 'name']);
+        $siblingStudents = $this->siblingCandidateStudents($student->id);
 
-        return view('admin.students.edit', compact('student', 'classes'));
+        return view('admin.students.edit', compact('student', 'classes', 'siblingStudents'));
     }
 
     public function update(Request $request, $id)
@@ -216,8 +224,17 @@ class StudentController
             'email' => 'nullable|email',
             'status' => 'nullable|in:active,inactive',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'sibling_ids' => 'nullable|array',
+            'sibling_ids.*' => [
+                'integer',
+                Rule::exists('students', 'id')->where(fn ($query) => $query->whereNull('deleted_at')),
+                Rule::notIn([$student->id]),
+            ],
 
         ]);
+
+        $siblingIds = $validated['sibling_ids'] ?? [];
+        unset($validated['sibling_ids']);
 
         $validated['class_id'] = $request->boolean('class_not_applicable') ? null : ($validated['class_id'] ?? null);
         $validated['course_name'] = $request->boolean('course_name_not_applicable') ? null : ($validated['course_name'] ?? null);
@@ -245,7 +262,10 @@ class StudentController
             $validated['image'] = 'students/'.$imageName;
         }
 
-        $student->update($validated);
+        DB::transaction(function () use ($student, $validated, $siblingIds) {
+            $student->update($validated);
+            $this->syncSiblingGroup($student->fresh(), $siblingIds);
+        });
 
         return redirect()->route('students.index', ['program_type' => $validated['program_type'] ?? 'coaching'])
             ->with('success', 'Student updated successfully');
@@ -567,6 +587,41 @@ class StudentController
         }
 
         return $query->orderBy($sortBy, $order);
+    }
+
+    private function siblingCandidateStudents(?int $excludeId = null)
+    {
+        return Student::query()
+            ->select(['id', 'first_name', 'last_name', 'student_id', 'admission_number', 'father_name', 'sibling_group_id'])
+            ->when($excludeId, fn ($query) => $query->where('id', '!=', $excludeId))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+    }
+
+    private function syncSiblingGroup(Student $student, array $siblingIds): void
+    {
+        $siblingIds = collect($siblingIds)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn ($id) => $id === $student->id)
+            ->unique()
+            ->values();
+
+        if ($siblingIds->isEmpty()) {
+            $student->update(['sibling_group_id' => null]);
+
+            return;
+        }
+
+        $existingGroup = Student::whereIn('id', $siblingIds)
+            ->whereNotNull('sibling_group_id')
+            ->value('sibling_group_id');
+
+        $groupId = $existingGroup ?: ($student->sibling_group_id ?: 'family_'.Str::uuid());
+
+        Student::whereIn('id', $siblingIds->push($student->id)->all())
+            ->update(['sibling_group_id' => $groupId]);
     }
 
     private function studentImportHeaders(): array

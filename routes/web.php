@@ -128,6 +128,8 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
         Route::get('/{id}/view', fn ($id) => view('admin.invoices.preview', compact('id')))->name('view');
         Route::get('/{id}/preview', 'previewBill')->name('preview');
         Route::get('/{id}/download', 'downloadBill')->name('download');
+        Route::get('/{id}/combined-preview', 'previewCombinedBill')->name('combined-preview');
+        Route::get('/{id}/combined-download', 'downloadCombinedBill')->name('combined-download');
     });
 
     Route::prefix('invoices')->name('invoices.')->group(function () {

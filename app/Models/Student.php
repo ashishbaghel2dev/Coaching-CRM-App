@@ -14,6 +14,7 @@ class Student extends Model
     protected $fillable = [
         'academic_year',
         'user_id',
+        'sibling_group_id',
         'admission_number',
         'student_id',
         'admission_date',
@@ -69,6 +70,16 @@ class Student extends Model
     public function fees()
     {
         return $this->hasMany(StudentFee::class, 'student_id');
+    }
+
+    public function siblings()
+    {
+        if (! $this->sibling_group_id) {
+            return static::query()->whereRaw('1 = 0');
+        }
+
+        return static::where('sibling_group_id', $this->sibling_group_id)
+            ->where('id', '!=', $this->id);
     }
 
     // =========================

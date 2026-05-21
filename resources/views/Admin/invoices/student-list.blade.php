@@ -45,6 +45,7 @@
             <th>{{ request('program_type') == 'computer' ? 'Course' : 'Class' }}</th>
             <th>Father</th>
             <th>Unpaid Fees</th>
+            <th>Bill</th>
         </tr>
 
         @forelse($students as $student)
@@ -64,10 +65,16 @@
             <td>
                 {{ $student->fees->where('status','unpaid')->sum('amount') }}
             </td>
+            <td>
+                <a href="{{ route('bills.preview', $student->id) }}" class="login-detail-btn" target="_blank">Single</a>
+                @if($student->sibling_group_id)
+                    <a href="{{ route('bills.combined-preview', $student->id) }}" class="fee-btn" target="_blank">Combined</a>
+                @endif
+            </td>
         </tr>
         @empty
         <tr>
-            <td colspan="5" class="text-center text-muted">No students with unpaid fees found</td>
+            <td colspan="6" class="text-center text-muted">No students with unpaid fees found</td>
         </tr>
         @endforelse
     </table>

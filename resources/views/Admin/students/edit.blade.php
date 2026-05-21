@@ -235,6 +235,28 @@ value="{{ old('date_of_birth', optional($student->date_of_birth)->format('Y-m-d'
 </div>
 </div>
 
+@php
+    $selectedSiblingIds = old('sibling_ids', $student->siblings()->pluck('id')->all());
+@endphp
+
+<div class="part-box">
+<div class="part-head">Sibling / Family Billing</div>
+
+<div class="row">
+<div class="col-md-12 mb-3">
+        <label class="form-label">Select Sibling Students</label>
+<select name="sibling_ids[]" class="form-control" multiple size="6">
+@foreach($siblingStudents as $siblingStudent)
+<option value="{{ $siblingStudent->id }}" {{ in_array($siblingStudent->id, $selectedSiblingIds) ? 'selected' : '' }}>
+ {{ $siblingStudent->full_name }} ({{ $siblingStudent->student_id }} / {{ $siblingStudent->admission_number }}) - Father: {{ $siblingStudent->father_name }}
+</option>
+@endforeach
+</select>
+<small class="text-muted">Hold Ctrl (Windows) or Command (Mac) to select more than one sibling. Students linked here can get one combined family bill.</small>
+</div>
+</div>
+</div>
+
 
 
 <!-- Other -->
