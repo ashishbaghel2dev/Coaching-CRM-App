@@ -15,7 +15,7 @@
             </div>
 
             <div class="yg-hero-actions">
-                <a href="tel:09873580772" class="yg-btn yg-btn-primary">Call Now</a>
+                <a href="tel:9873580772" class="yg-btn yg-btn-primary">Call Now</a>
                 <a href="#services" class="yg-btn yg-btn-outline">View Services</a>
             </div>
         </div>

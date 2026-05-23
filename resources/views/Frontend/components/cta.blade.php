@@ -6,7 +6,7 @@
 
             <h2>Need Home Tuition or Skill Classes?</h2>
             <p>Call Youth Group for class 1st to 12th tuition, PCM, PCB, Commerce, Arts, computer certification, and English speaking classes in Noida, Indirapuram, and Ghaziabad.</p>
-            <a href="tel:09873580772" class="yg-btn yg-btn-dark">Call 098735 80772</a>
+            <a href="tel:9873580772" class="yg-btn yg-btn-dark">Call  : 98735 80772</a>
         </div>
     </div>
 </section>

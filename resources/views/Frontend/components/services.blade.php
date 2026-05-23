@@ -72,7 +72,7 @@
             <div class="yg-info-card">
                 <i class="fa-solid fa-phone"></i>
                 <strong>Phone</strong>
-                <a href="tel:09873580772">098735 80772</a>
+                <a href="tel:9873580772">98735 80772</a>
             </div>
             <div class="yg-info-card">
                 <i class="fa-solid fa-award"></i>
