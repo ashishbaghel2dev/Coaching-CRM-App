@@ -210,7 +210,7 @@ class TeacherDashboardController extends Controller
         $teacher = $this->currentTeacher();
         abort_if(! $teacher->can_view_attendance, 403, 'You do not have attendance access.');
 
-        $date = $request->get('date', now()->toDateString());
+        $date = now()->toDateString();
         $selectedDate = Carbon::parse($date);
         $today = now()->toDateString();
         $isToday = $date === $today;
@@ -271,6 +271,8 @@ class TeacherDashboardController extends Controller
             'attendance' => 'required|array',
             'attendance.*' => 'in:p,a,l',
         ]);
+
+        abort_if($request->date !== now()->toDateString(), 403, 'Teachers can update attendance only for the current day.');
 
         $allowedStudentIds = (clone $this->accessibleStudentsQuery($teacher))
             ->when($teacher->teacher_type === 'coaching' && $request->filled('class_id'), function ($query) use ($request) {

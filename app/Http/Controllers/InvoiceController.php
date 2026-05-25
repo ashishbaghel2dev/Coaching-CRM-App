@@ -8,9 +8,11 @@ use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
 use App\Models\StudentBill;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 
 
@@ -57,6 +59,39 @@ public function downloadCombinedBill($id)
         ->download();
 }
 
+public function studentBill()
+{
+    $student = $this->currentStudent();
+    $invoice = $this->getInvoiceDataForStudent($student);
+    $hasPendingFees = count($invoice['fees']) > 0;
+
+    return view('student.invoices.bill-preview', compact('invoice', 'hasPendingFees'));
+}
+
+public function studentPreviewBill()
+{
+    $student = $this->currentStudent();
+    $invoice = $this->getInvoiceDataForStudent($student);
+
+    abort_if(count($invoice['fees']) === 0, 404, 'No pending fee bill is available.');
+
+    return $this->invoicePdf($invoice)
+        ->name('Bill-'.$invoice['invoice_no'].'.pdf')
+        ->inline();
+}
+
+public function studentDownloadBill()
+{
+    $student = $this->currentStudent();
+    $invoice = $this->getInvoiceDataForStudent($student);
+
+    abort_if(count($invoice['fees']) === 0, 404, 'No pending fee bill is available.');
+
+    return $this->invoicePdf($invoice)
+        ->name('Bill-'.$invoice['invoice_no'].'.pdf')
+        ->download();
+}
+
 public function studentInvoiceList(Request $request)
 {
     $classes = ClassModel::all();
@@ -77,7 +112,7 @@ public function studentInvoiceList(Request $request)
             });
         })
         ->whereHas('fees', function ($q) {
-            $q->where('status', 'unpaid');
+            $q->whereIn('status', ['unpaid', 'partial']);
         })
         ->get();
 
@@ -179,9 +214,9 @@ private function getInvoiceData($id, $saveInvoice = false)
 
     Log::info('Generated Invoice Number: '.$billNumber);
 
-    // Unpaid fees
+    // Outstanding fees
     $feesData = StudentFee::where('student_id', $student->id)
-                ->where('status', 'unpaid')
+                ->whereIn('status', ['unpaid', 'partial'])
                 ->get();
 
     Log::info('Unpaid Fees Count: '.count($feesData));
@@ -191,7 +226,7 @@ private function getInvoiceData($id, $saveInvoice = false)
         $feesArray[] = [
             'id' => $fee->id,
             'month' => $fee->fees_of_month,
-            'amount' => $fee->amount,
+            'amount' => $fee->balance_amount,
         ];
     }
 
@@ -287,7 +322,7 @@ private function getCombinedInvoiceData($id)
 
     $feesData = StudentFee::with('student.class')
         ->whereIn('student_id', $familyStudents->pluck('id'))
-        ->where('status', 'unpaid')
+        ->whereIn('status', ['unpaid', 'partial'])
         ->orderBy('student_id')
         ->get();
 
@@ -298,7 +333,7 @@ private function getCombinedInvoiceData($id)
             'id' => $fee->id,
             'student_name' => trim($feeStudent->first_name.' '.$feeStudent->last_name),
             'month' => $fee->fees_of_month,
-            'amount' => $fee->amount,
+            'amount' => $fee->balance_amount,
         ];
     }
 
@@ -337,6 +372,55 @@ private function invoicePdf(array $invoice)
     ])
         ->driver('dompdf')
         ->format('A4');
+}
+
+private function currentStudent(): Student
+{
+    $student = Student::with('class')
+        ->where('user_id', Auth::user()->id)
+        ->orWhere('username', Auth::user()->username)
+        ->first();
+
+    if (! $student) {
+        throw new HttpException(403, 'Student profile is not linked with this login account.');
+    }
+
+    return $student;
+}
+
+private function getInvoiceDataForStudent(Student $student): array
+{
+    $student->loadMissing('class');
+
+    $billNumber = 'STU-'.$student->id.'-'.now()->format('YmdHis');
+    $feesData = StudentFee::where('student_id', $student->id)
+        ->whereIn('status', ['unpaid', 'partial'])
+        ->orderBy('fees_of_month')
+        ->get()
+        ->filter(fn ($fee) => $fee->balance_amount > 0);
+
+    $feesArray = $feesData->map(fn ($fee) => [
+        'id' => $fee->id,
+        'month' => $fee->fees_of_month ?: $fee->fees_type,
+        'amount' => $fee->balance_amount,
+    ])->values()->all();
+
+    $totalAmount = collect($feesArray)->sum('amount');
+
+    return [
+        'invoice_no' => $billNumber,
+        'business_name' => $student->program_type === 'computer' ? 'YOUTH COMPUTER CLASSES' : 'YOUTH COACHING CENTER',
+        'program_type' => $student->program_type,
+        'student_name' => trim($student->first_name.' '.$student->last_name),
+        'class' => $student->program_type === 'computer' ? ($student->course_name ?? '-') : ($student->class->name ?? '-'),
+        'course_duration' => $student->course_duration,
+        'fathername' => $student->father_name,
+        'contact' => $student->contact_number,
+        'fees' => $feesArray,
+        'total' => $totalAmount,
+        'total_in_words' => ucfirst($this->convertNumberToWords($totalAmount)),
+        'invoice_date' => now()->format('d-m-Y'),
+    ];
 }
 
 

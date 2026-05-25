@@ -6,8 +6,10 @@ use App\Models\AppNotification;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
+use App\Models\StudentFeePayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class StudentFeeController
 {
@@ -123,16 +125,32 @@ class StudentFeeController
             'fees_type' => 'required|string',
             'amount' => 'required|numeric',
             'discount' => 'nullable|numeric',
+            'paid_amount' => 'nullable|numeric|min:0',
             'paid_date' => 'nullable|date',
             'fees_of_month' => 'nullable|string',
-            'payment_type' => 'required|string',
+            'payment_type' => 'nullable|string',
             'payment_reference' => 'nullable|string',
             'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
             'last_paid' => 'nullable|string',
         ]);
 
-        $fee = StudentFee::create($validated);
+        $validated = $this->normalizeFeePaymentData($validated);
+
+        $supportsPartialPayments = $this->supportsPartialPayments();
+        $fee = DB::transaction(function () use ($validated, $supportsPartialPayments) {
+            if (! $supportsPartialPayments) {
+                unset($validated['paid_amount']);
+            }
+
+            $fee = StudentFee::create($validated);
+            if ($supportsPartialPayments) {
+                $this->recordFeePayment($fee, $validated, 0);
+            }
+
+            return $fee;
+        });
+
         $this->notifyStudentFee($fee, 'Fees added', 'Your fee record has been updated.');
 
         return redirect()->back()->with('success', 'Fee added successfully');
@@ -168,9 +186,10 @@ class StudentFeeController
             'fees_type' => 'required|string',
             'amount' => 'required|numeric',
             'discount' => 'nullable|numeric',
+            'paid_amount' => 'nullable|numeric|min:0',
             'paid_date' => 'nullable|date',
             'fees_of_month' => 'nullable|string',
-            'payment_type' => 'required|string',
+            'payment_type' => 'nullable|string',
             'payment_reference' => 'nullable|string',
             'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
@@ -178,6 +197,8 @@ class StudentFeeController
         ]);
 
         $now = now();
+        $supportsPartialPayments = $this->supportsPartialPayments();
+        $feeData = $this->normalizeFeePaymentData($validated);
         $studentIds = array_values(array_unique($validated['student_ids']));
         $students = Student::whereIn('id', $studentIds)->get(['id', 'user_id']);
 
@@ -185,18 +206,26 @@ class StudentFeeController
             'student_id' => $student->id,
             'fees_group' => $validated['fees_group'],
             'fees_type' => $validated['fees_type'],
-            'amount' => $validated['amount'],
-            'discount' => $validated['discount'] ?? 0,
-            'paid_date' => $validated['paid_date'] ?? null,
+            'amount' => $feeData['amount'],
+            'discount' => $feeData['discount'] ?? 0,
+            'paid_date' => $feeData['paid_date'] ?? null,
             'fees_of_month' => $validated['fees_of_month'] ?? null,
-            'payment_type' => $validated['payment_type'],
-            'payment_reference' => $validated['payment_reference'] ?? null,
+            'payment_type' => $feeData['payment_type'] ?? '',
+            'payment_reference' => $feeData['payment_reference'] ?? null,
             'notes' => $validated['notes'] ?? null,
-            'status' => $validated['status'],
+            'status' => $feeData['status'],
             'last_paid' => $validated['last_paid'] ?? null,
             'created_at' => $now,
             'updated_at' => $now,
         ])->all();
+
+        if ($supportsPartialPayments) {
+            $feeRows = array_map(function ($row) use ($feeData) {
+                $row['paid_amount'] = $feeData['paid_amount'];
+
+                return $row;
+            }, $feeRows);
+        }
 
         $notificationRows = $students
             ->whereNotNull('user_id')
@@ -239,13 +268,19 @@ class StudentFeeController
      */
     public function edit($id)
     {
-        // Get the fee record
-        $fee = StudentFee::with(['student.class:id,name'])->findOrFail($id);
+        $supportsPartialPayments = $this->supportsPartialPayments();
+        $relations = ['student.class:id,name'];
+
+        if ($supportsPartialPayments) {
+            $relations[] = 'payments';
+        }
+
+        $fee = StudentFee::with($relations)->findOrFail($id);
 
         // Pass the student related to this fee
         $student = $fee->student;
 
-        return view('admin.fees.edit', compact('fee', 'student'));
+        return view('admin.fees.edit', compact('fee', 'student', 'supportsPartialPayments'));
     }
 
     /**
@@ -259,9 +294,10 @@ class StudentFeeController
             'fees_type' => 'required|string',
             'amount' => 'required|numeric',
             'discount' => 'nullable|numeric',
+            'paid_amount' => 'nullable|numeric|min:0',
             'paid_date' => 'nullable|date',
             'fees_of_month' => 'nullable|string',
-            'payment_type' => 'required|string',
+            'payment_type' => 'nullable|string',
             'payment_reference' => 'nullable|string',
             'notes' => 'nullable|string',
             'status' => 'required|in:paid,unpaid,partial',
@@ -270,7 +306,23 @@ class StudentFeeController
 
         $fee = StudentFee::findOrFail($id);
         $oldStatus = $fee->status;
-        $fee->update($validated);
+        $validated = $this->normalizeFeePaymentData($validated);
+
+        $supportsPartialPayments = $this->supportsPartialPayments();
+        $previousPaidAmount = $supportsPartialPayments ? (float) ($fee->paid_amount ?? 0) : 0;
+
+        DB::transaction(function () use ($fee, $validated, $previousPaidAmount, $supportsPartialPayments) {
+            if (! $supportsPartialPayments) {
+                unset($validated['paid_amount']);
+            }
+
+            $fee->update($validated);
+
+            if ($supportsPartialPayments) {
+                $this->recordFeePayment($fee, $validated, $previousPaidAmount);
+            }
+        });
+
         $title = $oldStatus !== $fee->status ? 'Fees status updated' : 'Fees updated';
         $this->notifyStudentFee($fee->fresh('student'), $title, 'Your fee record has been updated.');
 
@@ -353,29 +405,113 @@ class StudentFeeController
 
     private function feeSummaryForStudent(int $studentId): array
     {
+        $hasPaidAmount = Schema::hasColumn('student_fees', 'paid_amount');
+        $paidAmountSql = $hasPaidAmount
+            ? 'COALESCE(SUM(paid_amount), 0) as total_paid_amount'
+            : "COALESCE(SUM(CASE WHEN status = 'paid' THEN amount - COALESCE(discount, 0) ELSE 0 END), 0) as total_paid_amount";
+        $outstandingSql = $hasPaidAmount
+            ? 'COALESCE(SUM(CASE WHEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) > 0 THEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) ELSE 0 END), 0) as total_outstanding'
+            : "COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partial') THEN amount - COALESCE(discount, 0) ELSE 0 END), 0) as total_outstanding";
+
         $summary = StudentFee::where('student_id', $studentId)
             ->selectRaw("
                 COALESCE(SUM(amount), 0) as total_fees,
                 COALESCE(SUM(discount), 0) as total_discount,
-                COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) as total_paid_amount,
-                COALESCE(SUM(CASE WHEN status = 'paid' THEN discount ELSE 0 END), 0) as total_paid_discount,
-                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN amount ELSE 0 END), 0) as total_unpaid_amount,
-                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN discount ELSE 0 END), 0) as total_unpaid_discount
+                {$paidAmountSql},
+                {$outstandingSql}
             ")
             ->first();
 
         $totalPaidAmount = (float) $summary->total_paid_amount;
-        $totalPaidDiscount = (float) $summary->total_paid_discount;
-        $totalUnpaidAmount = (float) $summary->total_unpaid_amount;
-        $totalUnpaidDiscount = (float) $summary->total_unpaid_discount;
+        $totalOutstanding = (float) $summary->total_outstanding;
 
         return [
             'totalFees' => (float) $summary->total_fees,
             'totalDiscount' => (float) $summary->total_discount,
-            'netPaid' => $totalPaidAmount - $totalPaidDiscount,
-            'totalOutstanding' => $totalUnpaidAmount - $totalUnpaidDiscount,
-            'totalUnpaidAmount' => $totalUnpaidAmount,
-            'totalUnpaidDiscount' => $totalUnpaidDiscount,
+            'netPaid' => $totalPaidAmount,
+            'totalOutstanding' => $totalOutstanding,
+            'totalUnpaidAmount' => $totalOutstanding,
+            'totalUnpaidDiscount' => 0,
         ];
+    }
+
+    private function normalizeFeePaymentData(array $validated): array
+    {
+        $amount = (float) $validated['amount'];
+        $discount = (float) ($validated['discount'] ?? 0);
+        $netAmount = max(0, $amount - $discount);
+        $paidAmount = (float) ($validated['paid_amount'] ?? 0);
+
+        if ($validated['status'] === 'paid' && $paidAmount <= 0) {
+            $paidAmount = $netAmount;
+        }
+
+        if ($validated['status'] === 'unpaid') {
+            $paidAmount = 0;
+            $validated['paid_date'] = null;
+            $validated['payment_type'] = '';
+            $validated['payment_reference'] = null;
+        }
+
+        $paidAmount = min($paidAmount, $netAmount);
+
+        if ($paidAmount >= $netAmount && $netAmount > 0) {
+            $validated['status'] = 'paid';
+        } elseif ($paidAmount > 0) {
+            $validated['status'] = 'partial';
+        } else {
+            $validated['status'] = 'unpaid';
+        }
+
+        if ($paidAmount > 0 && empty($validated['paid_date'])) {
+            $validated['paid_date'] = now()->toDateString();
+        }
+
+        $validated['discount'] = $discount;
+        $validated['paid_amount'] = $paidAmount;
+        $validated['payment_type'] = $validated['payment_type'] ?? '';
+
+        return $validated;
+    }
+
+    private function recordFeePayment(StudentFee $fee, array $validated, float $previousPaidAmount): void
+    {
+        if (! $this->supportsPartialPayments()) {
+            return;
+        }
+
+        $paidAmount = (float) ($validated['paid_amount'] ?? 0);
+        $paymentAmount = max(0, $paidAmount - $previousPaidAmount);
+
+        if ($paymentAmount <= 0) {
+            return;
+        }
+
+        $lastPayment = $fee->payments()->latest('id')->first();
+
+        if (
+            $lastPayment &&
+            (float) $lastPayment->amount === $paymentAmount &&
+            optional($lastPayment->paid_date)->toDateString() === ($validated['paid_date'] ?? null) &&
+            $lastPayment->payment_type === ($validated['payment_type'] ?? null) &&
+            $lastPayment->payment_reference === ($validated['payment_reference'] ?? null)
+        ) {
+            return;
+        }
+
+        StudentFeePayment::create([
+            'student_fee_id' => $fee->id,
+            'amount' => $paymentAmount,
+            'paid_date' => $validated['paid_date'] ?? null,
+            'payment_type' => $validated['payment_type'] ?? null,
+            'payment_reference' => $validated['payment_reference'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+    }
+
+    private function supportsPartialPayments(): bool
+    {
+        return Schema::hasColumn('student_fees', 'paid_amount')
+            && Schema::hasTable('student_fee_payments');
     }
 }

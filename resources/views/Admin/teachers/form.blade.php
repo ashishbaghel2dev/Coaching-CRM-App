@@ -9,6 +9,9 @@
             <div class="col-md-4">
                 <label class="form-label">Employee Code</label>
                 <input type="text" name="employee_code" class="form-control" value="{{ old('employee_code', $teacher->employee_code ?? '') }}" required>
+                @if(! $isEdit && ! empty($lastEmployeeCode))
+                    <small class="text-muted">Last employee ID: {{ $lastEmployeeCode }}</small>
+                @endif
             </div>
             <div class="col-md-4">
                 <label class="form-label">Teacher Type</label>
@@ -92,7 +95,7 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label">Experience Years</label>
-                <input type="number" min="0" name="experience_years" class="form-control" value="{{ old('experience_years', $teacher->experience_years ?? 0) }}">
+                <input type="text" inputmode="numeric" pattern="[0-9]*" name="experience_years" class="form-control" value="{{ old('experience_years', $teacher->experience_years ?? 0) }}">
             </div>
             <div class="col-md-6">
                 <label class="form-label">Qualification</label>

@@ -67,9 +67,26 @@ class TimetableController
     public function create(Request $request)
     {
         $programType = $request->get('program_type', 'coaching');
+        $selectedTeacher = null;
+
+        if ($request->filled('teacher_id')) {
+            $selectedTeacher = Teacher::with(['classes:id', 'assignedStudents:id'])->find($request->teacher_id);
+            if ($selectedTeacher) {
+                $programType = $selectedTeacher->teacher_type ?? $programType;
+            }
+        }
+
         $studentsQuery = Student::query()
             ->with('class:id,name')
             ->where('program_type', $programType)
+            ->when($selectedTeacher && $selectedTeacher->teacher_type === 'coaching', function ($query) use ($selectedTeacher) {
+                $classIds = $selectedTeacher->classes->pluck('id')->all();
+                $query->whereIn('class_id', $classIds ?: [0]);
+            })
+            ->when($selectedTeacher && $selectedTeacher->teacher_type === 'computer', function ($query) use ($selectedTeacher) {
+                $studentIds = $selectedTeacher->assignedStudents->pluck('id')->all();
+                $query->whereIn('id', $studentIds ?: [0]);
+            })
             ->when($programType === 'coaching' && $request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
             ->when($programType === 'computer' && $request->filled('course_name'), fn ($query) => $query->where('course_name', $request->course_name))
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -99,19 +116,29 @@ class TimetableController
 
         $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-        return view('admin.timetables.create', compact('students', 'timeSlots', 'teachers', 'days', 'classes', 'courses', 'programType'));
+        return view('admin.timetables.create', compact('students', 'timeSlots', 'teachers', 'days', 'classes', 'courses', 'programType', 'selectedTeacher'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'subject' => ['required', 'string', 'max:255'],
-            'teacher_id' => ['nullable', 'exists:teachers,id'],
+            'teacher_id' => ['required', 'exists:teachers,id'],
             'day' => ['required', 'in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday'],
             'time_slot_id' => ['required', 'exists:time_slots,id'],
             'students' => ['required', 'array'],
             'students.*' => ['exists:students,id'],
         ]);
+
+        $teacher = Teacher::with(['classes:id', 'assignedStudents:id'])->findOrFail($validated['teacher_id']);
+        $allowedStudentIds = $teacher->teacher_type === 'computer'
+            ? $teacher->assignedStudents->pluck('id')->all()
+            : Student::where('program_type', 'coaching')
+                ->whereIn('class_id', $teacher->classes->pluck('id')->all() ?: [0])
+                ->pluck('id')
+                ->all();
+
+        abort_if(count(array_diff(array_map('intval', $validated['students']), $allowedStudentIds)) > 0, 422, 'Selected students must belong to the selected teacher access scope.');
 
         $timetable = Timetable::create([
             'subject' => $validated['subject'],

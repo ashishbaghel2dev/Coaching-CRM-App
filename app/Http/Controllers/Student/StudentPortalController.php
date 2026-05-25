@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -34,17 +35,26 @@ class StudentPortalController extends Controller
     public function dashboard()
     {
         $student = $this->currentStudent();
+        $hasPaidAmount = Schema::hasColumn('student_fees', 'paid_amount');
+        $paidAmountSql = $hasPaidAmount
+            ? 'COALESCE(SUM(paid_amount), 0) as paid_fees'
+            : "COALESCE(SUM(CASE WHEN status = 'paid' THEN amount - COALESCE(discount, 0) ELSE 0 END), 0) as paid_fees";
+        $pendingAmountSql = $hasPaidAmount
+            ? 'COALESCE(SUM(CASE WHEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) > 0 THEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) ELSE 0 END), 0) as pending_fees'
+            : "COALESCE(SUM(CASE WHEN status IN ('unpaid', 'partial') THEN amount - COALESCE(discount, 0) ELSE 0 END), 0) as pending_fees";
         $feeSummary = $student->fees()
             ->selectRaw("
                 COALESCE(SUM(amount), 0) as total_fees,
-                COALESCE(SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END), 0) as paid_fees,
-                COALESCE(SUM(CASE WHEN status = 'unpaid' THEN amount ELSE 0 END), 0) as pending_fees
+                {$paidAmountSql},
+                {$pendingAmountSql}
             ")
             ->first();
         $recentFees = $student->fees()
             ->latest()
             ->limit(5)
-            ->get(['id', 'student_id', 'fees_of_month', 'amount', 'status', 'created_at']);
+            ->get($hasPaidAmount
+                ? ['id', 'student_id', 'fees_of_month', 'amount', 'discount', 'paid_amount', 'status', 'created_at']
+                : ['id', 'student_id', 'fees_of_month', 'amount', 'discount', 'status', 'created_at']);
         $attendanceSummary = Attendance::where('student_id', $student->id)
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
@@ -102,7 +112,6 @@ class StudentPortalController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'nullable|string|max:100',
             'father_name' => 'required|string|max:150',
-            'email' => 'nullable|email|max:150',
             'gender' => 'required|in:male,female,other',
             'date_of_birth' => 'nullable|date|before_or_equal:today',
             'religion' => 'nullable|string|max:100',
@@ -124,7 +133,6 @@ class StudentPortalController extends Controller
                 'first_name',
                 'last_name',
                 'father_name',
-                'email',
                 'gender',
                 'date_of_birth',
                 'religion',
@@ -199,7 +207,7 @@ class StudentPortalController extends Controller
     {
         $student = $this->currentStudent();
         $timetables = $student->timetables()
-            ->with('timeSlot')
+            ->with(['timeSlot', 'teacher:id,name', 'students:id,first_name,last_name'])
             ->orderBy('day')
             ->get()
             ->groupBy('day');

@@ -49,8 +49,10 @@ class StudentController
     {
         $classes = ClassModel::orderBy('name')->get(['id', 'name']);
         $siblingStudents = $this->siblingCandidateStudents();
+        $suggestedStudentId = $this->nextSequentialCode('student_id', 'STU001');
+        $suggestedAdmissionNumber = $this->nextSequentialCode('admission_number', 'ADM001');
 
-        return view('admin.students.create', compact('classes', 'siblingStudents'));
+        return view('admin.students.create', compact('classes', 'siblingStudents', 'suggestedStudentId', 'suggestedAdmissionNumber'));
     }
 
     public function importForm()
@@ -97,9 +99,9 @@ class StudentController
             'sibling_ids.*' => 'integer|exists:students,id',
         ]);
 
-        // 📸 Image Upload (public folder)
         if ($request->hasFile('image')) {
             $image = $request->file('image');
+            $this->ensureStudentImageDirectory();
 
             $imageName = 'student_'.time().'_'.Str::random(8).'.'.$image->getClientOriginalExtension();
 
@@ -255,6 +257,7 @@ class StudentController
             }
 
             $image = $request->file('image');
+            $this->ensureStudentImageDirectory();
             $imageName = 'student_'.time().'_'.Str::random(8).'.'.$image->getClientOriginalExtension();
 
             $image->move(public_path('students'), $imageName);
@@ -787,6 +790,33 @@ if (!in_array($programType, ['coaching', 'computer'])) {
 
         Student::whereIn('id', $siblingIds->push($student->id)->all())
             ->update(['sibling_group_id' => $groupId]);
+    }
+
+    private function nextSequentialCode(string $column, string $fallback): string
+    {
+        $lastValue = Student::withTrashed()
+            ->whereNotNull($column)
+            ->latest('id')
+            ->value($column);
+
+        if (! $lastValue || ! preg_match('/^(.*?)(\d+)$/', $lastValue, $matches)) {
+            return $fallback;
+        }
+
+        $prefix = $matches[1];
+        $number = $matches[2];
+        $nextNumber = (string) ((int) $number + 1);
+
+        return $prefix.str_pad($nextNumber, strlen($number), '0', STR_PAD_LEFT);
+    }
+
+    private function ensureStudentImageDirectory(): void
+    {
+        $directory = public_path('students');
+
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
     }
 
     private function studentImportHeaders(): array

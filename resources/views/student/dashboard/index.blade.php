@@ -24,9 +24,16 @@
         <h3>{{ $student->full_name }}</h3>
         <p>{{ $isComputerStudent ? ($student->course_name ?? 'Computer Course') : ($student->class->name ?? 'Class not assigned') }}</p>
     </div>
-    <a href="{{ route('student.profile') }}" class="btn btn-primary">
-        <i class="fa-solid fa-user-pen"></i> Edit Profile
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        @if($pendingFees > 0)
+            <a href="{{ route('student.bill') }}" class="btn btn-primary">
+                <i class="fa-solid fa-file-pdf"></i> View Bill
+            </a>
+        @endif
+        <a href="{{ route('student.profile') }}" class="btn btn-outline-primary">
+            <i class="fa-solid fa-user-pen"></i> Edit Profile
+        </a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
@@ -54,6 +61,9 @@
             <div>
                 <div class="text-muted">Pending</div>
                 <div class="metric-value text-danger">₹{{ number_format($pendingFees, 0) }}</div>
+                @if($pendingFees > 0)
+                    <a href="{{ route('student.bill') }}" class="small">Download bill</a>
+                @endif
             </div>
         </div>
     </div>
@@ -165,7 +175,7 @@
                             <tr>
                                 <td>{{ $fee->fees_of_month ?? '-' }}</td>
                                 <td>₹{{ number_format($fee->amount, 0) }}</td>
-                                <td><span class="badge bg-{{ $fee->status === 'paid' ? 'success' : 'danger' }}">{{ ucfirst($fee->status) }}</span></td>
+                                <td><span class="badge bg-{{ $fee->status === 'paid' ? 'success' : ($fee->status === 'partial' ? 'warning' : 'danger') }}">{{ $fee->status === 'partial' ? 'Partial Paid' : ucfirst($fee->status) }}</span></td>
                             </tr>
                         @empty
                             <tr><td colspan="3" class="text-center text-muted">No fees found</td></tr>

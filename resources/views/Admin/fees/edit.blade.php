@@ -80,14 +80,20 @@
                                 </div>
 
                                 <div class="col-md-4 mb-3">
-                                    <label class="form-label">Paid Date</label>
-                                    <input type="date" name="paid_date" class="form-control"
-                                        >
-                                           {{-- value="{{ $fee->paid_date ? $fee->paid_date->format('Y-m-d') : '' }}" --}}
+                                    <label class="form-label">Student Paid</label>
+                                    <input type="number" name="paid_amount" class="form-control" min="0" step="0.01"
+                                           value="{{ old('paid_amount', $fee->paid_amount ?? 0) }}">
+                                    <small class="text-muted">Balance: ₹{{ number_format($fee->balance_amount ?? 0, 0) }}</small>
                                 </div>
                             </div>
 
                             <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Paid Date</label>
+                                    <input type="date" name="paid_date" class="form-control"
+                                           value="{{ old('paid_date', optional($fee->paid_date)->format('Y-m-d')) }}">
+                                </div>
+
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Fees Of Month</label>
                                     <input type="text" name="fees_of_month" class="form-control"
@@ -96,11 +102,11 @@
 
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label">Payment Type</label>
-                                    <select name="payment_type" class="form-control" required>
+                                    <select name="payment_type" class="form-control">
                                         <option value="">Select</option>
                                         @foreach(['Cash', 'UPI', 'Bank', 'Card'] as $type)
                                             <option value="{{ $type }}" 
-                                                {{ isset($fee) && $fee->payment_type == $type ? 'selected' : '' }}>
+                                                {{ old('payment_type', $fee->payment_type ?? '') == $type ? 'selected' : '' }}>
                                                 {{ $type }}
                                             </option>
                                         @endforeach
@@ -119,8 +125,8 @@
                                 <select name="status" class="form-control" required>
                                     @foreach(['paid', 'partial', 'unpaid'] as $status)
                                         <option value="{{ $status }}"
-                                            {{ isset($fee) && $fee->status == $status ? 'selected' : '' }}>
-                                            {{ ucfirst($status) }}
+                                            {{ old('status', $fee->status ?? '') == $status ? 'selected' : '' }}>
+                                            {{ $status === 'partial' ? 'Partial Paid' : ucfirst($status) }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -143,6 +149,38 @@
                         </form>
                     </div>
                 </div>
+
+                @if(($supportsPartialPayments ?? false) && isset($fee) && $fee->payments->isNotEmpty())
+                    <div class="card fees-card mt-3">
+                        <div class="card-header">
+                            <h5 class="mb-0">Payment History</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+                                            <th>Mode</th>
+                                            <th>Reference</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($fee->payments()->latest('paid_date')->latest('id')->get() as $payment)
+                                            <tr>
+                                                <td>{{ $payment->paid_date ? $payment->paid_date->format('d M Y') : '-' }}</td>
+                                                <td>₹{{ number_format($payment->amount, 0) }}</td>
+                                                <td>{{ $payment->payment_type ?: '-' }}</td>
+                                                <td>{{ $payment->payment_reference ?: '-' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
             </div>
         </div>

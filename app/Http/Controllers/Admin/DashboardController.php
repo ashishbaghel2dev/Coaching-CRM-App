@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController
 {
@@ -19,6 +20,13 @@ class DashboardController
     {
         $dashboardData = Cache::store('file')->remember('admin_dashboard_data', now()->addSeconds(60), function () {
             $today = now()->toDateString();
+            $hasPaidAmount = Schema::hasColumn('student_fees', 'paid_amount');
+            $paidAmountSql = $hasPaidAmount
+                ? 'COALESCE(paid_amount, 0)'
+                : "CASE WHEN status = 'paid' THEN amount - COALESCE(discount, 0) ELSE 0 END";
+            $balanceAmountSql = $hasPaidAmount
+                ? 'CASE WHEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) > 0 THEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) ELSE 0 END'
+                : "CASE WHEN status IN ('unpaid', 'partial') THEN amount - COALESCE(discount, 0) ELSE 0 END";
 
             $stats = [
                 'total_students' => Student::count(),
@@ -27,8 +35,8 @@ class DashboardController
                 'computer_students' => Student::where('program_type', 'computer')->count(),
                 'teachers' => Teacher::count(),
                 'active_teachers' => Teacher::where('is_active', true)->count(),
-                'fees_collected' => StudentFee::where('status', 'paid')->sum(DB::raw('amount - COALESCE(discount, 0)')),
-                'fees_pending' => StudentFee::whereIn('status', ['unpaid', 'partial'])->sum(DB::raw('amount - COALESCE(discount, 0)')),
+                'fees_collected' => StudentFee::sum(DB::raw($paidAmountSql)),
+                'fees_pending' => StudentFee::sum(DB::raw($balanceAmountSql)),
                 'attendance_today' => Attendance::whereDate('date', $today)->count(),
             ];
 
@@ -37,19 +45,19 @@ class DashboardController
                 'values' => [$stats['coaching_students'], $stats['computer_students']],
             ];
 
-            $feeBars = collect(range(5, 0))->map(function ($monthsAgo) {
+            $feeBars = collect(range(5, 0))->map(function ($monthsAgo) use ($paidAmountSql, $balanceAmountSql) {
                 $month = now()->subMonths($monthsAgo);
 
                 return [
                     'label' => $month->format('M'),
-                    'paid' => (float) StudentFee::where('status', 'paid')
+                    'paid' => (float) StudentFee::whereIn('status', ['paid', 'partial'])
                         ->whereYear('paid_date', $month->year)
                         ->whereMonth('paid_date', $month->month)
-                        ->sum(DB::raw('amount - COALESCE(discount, 0)')),
+                        ->sum(DB::raw($paidAmountSql)),
                     'pending' => (float) StudentFee::whereIn('status', ['unpaid', 'partial'])
                         ->whereYear('created_at', $month->year)
                         ->whereMonth('created_at', $month->month)
-                        ->sum(DB::raw('amount - COALESCE(discount, 0)')),
+                        ->sum(DB::raw($balanceAmountSql)),
                 ];
             })->values();
 
@@ -64,14 +72,14 @@ class DashboardController
                 ];
             })->values();
 
-            $feeStatusGraph = collect(['paid', 'unpaid', 'partial'])->map(function ($status) {
+            $feeStatusGraph = collect(['paid', 'unpaid', 'partial'])->map(function ($status) use ($paidAmountSql, $balanceAmountSql) {
                 $query = StudentFee::where('status', $status);
 
                 return [
                     'status' => $status,
                     'label' => ucfirst($status),
                     'count' => (clone $query)->count(),
-                    'amount' => (float) $query->sum(DB::raw('amount - COALESCE(discount, 0)')),
+                    'amount' => (float) $query->sum(DB::raw($status === 'paid' ? $paidAmountSql : $balanceAmountSql)),
                     'color' => [
                         'paid' => '#16a34a',
                         'unpaid' => '#dc2626',
@@ -183,6 +191,13 @@ class DashboardController
     {
         $studentBase = Student::query();
         $feeNetAmount = 'amount - COALESCE(discount, 0)';
+        $hasPaidAmount = Schema::hasColumn('student_fees', 'paid_amount');
+        $paidAmountSql = $hasPaidAmount
+            ? 'COALESCE(paid_amount, 0)'
+            : "CASE WHEN status = 'paid' THEN {$feeNetAmount} ELSE 0 END";
+        $feeBalanceAmount = $hasPaidAmount
+            ? 'CASE WHEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) > 0 THEN amount - COALESCE(discount, 0) - COALESCE(paid_amount, 0) ELSE 0 END'
+            : "CASE WHEN status IN ('unpaid', 'partial') THEN {$feeNetAmount} ELSE 0 END";
 
         $summary = [
             'total_students' => (clone $studentBase)->count(),
@@ -194,8 +209,8 @@ class DashboardController
             'active_teachers' => Teacher::where('is_active', true)->count(),
             'inactive_teachers' => Teacher::where('is_active', false)->count(),
             'total_fees' => (float) StudentFee::sum(DB::raw($feeNetAmount)),
-            'paid_fees' => (float) StudentFee::where('status', 'paid')->sum(DB::raw($feeNetAmount)),
-            'pending_fees' => (float) StudentFee::whereIn('status', ['unpaid', 'partial'])->sum(DB::raw($feeNetAmount)),
+            'paid_fees' => (float) StudentFee::sum(DB::raw($paidAmountSql)),
+            'pending_fees' => (float) StudentFee::sum(DB::raw($feeBalanceAmount)),
             'paid_fee_records' => StudentFee::where('status', 'paid')->count(),
             'pending_fee_records' => StudentFee::whereIn('status', ['unpaid', 'partial'])->count(),
         ];
@@ -207,8 +222,8 @@ class DashboardController
         $feeByProgram = StudentFee::query()
             ->join('students', 'students.id', '=', 'student_fees.student_id')
             ->selectRaw("COALESCE(students.program_type, 'coaching') as program_type")
-            ->selectRaw("SUM(CASE WHEN student_fees.status = 'paid' THEN {$feeNetAmount} ELSE 0 END) as paid")
-            ->selectRaw("SUM(CASE WHEN student_fees.status IN ('unpaid', 'partial') THEN {$feeNetAmount} ELSE 0 END) as pending")
+            ->selectRaw($hasPaidAmount ? 'SUM(COALESCE(student_fees.paid_amount, 0)) as paid' : "SUM(CASE WHEN student_fees.status = 'paid' THEN student_fees.amount - COALESCE(student_fees.discount, 0) ELSE 0 END) as paid")
+            ->selectRaw($hasPaidAmount ? "SUM(CASE WHEN student_fees.amount - COALESCE(student_fees.discount, 0) - COALESCE(student_fees.paid_amount, 0) > 0 THEN student_fees.amount - COALESCE(student_fees.discount, 0) - COALESCE(student_fees.paid_amount, 0) ELSE 0 END) as pending" : "SUM(CASE WHEN student_fees.status IN ('unpaid', 'partial') THEN student_fees.amount - COALESCE(student_fees.discount, 0) ELSE 0 END) as pending")
             ->selectRaw("SUM({$feeNetAmount}) as total")
             ->groupBy('students.program_type')
             ->get()

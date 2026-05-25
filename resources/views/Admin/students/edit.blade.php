@@ -294,6 +294,10 @@ value="{{ old('date_of_birth', optional($student->date_of_birth)->format('Y-m-d'
 
 <script>
 function previewStudentImage(event) {
+    if (!event.target.files.length) {
+        return;
+    }
+
     document.getElementById('imagePreview').src =
         URL.createObjectURL(event.target.files[0]);
 }

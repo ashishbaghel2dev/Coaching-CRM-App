@@ -196,7 +196,15 @@ class TeacherController extends Controller
             'address' => 'nullable|string',
             'qualification' => 'nullable|string|max:255',
             'specialization' => 'nullable|string|max:255',
-            'experience_years' => 'nullable|integer|min:0|max:80',
+            'experience_years' => [
+                'nullable',
+                'regex:/^\d+$/',
+                function ($attribute, $value, $fail) {
+                    if ((int) $value > 80) {
+                        $fail('Experience years may not be greater than 80.');
+                    }
+                },
+            ],
             'joining_date' => 'nullable|date',
             'employment_type' => 'nullable|string|max:100',
             'monthly_salary' => 'nullable|numeric|min:0',
@@ -210,7 +218,7 @@ class TeacherController extends Controller
 
     private function normalizeTeacherData(Request $request, array $validated): array
     {
-        $validated['experience_years'] = $validated['experience_years'] ?? 0;
+        $validated['experience_years'] = (int) ($validated['experience_years'] ?? 0);
         $validated['monthly_salary'] = $validated['monthly_salary'] ?? 0;
         $validated['can_view_attendance'] = $request->boolean('can_view_attendance');
         $validated['can_mark_attendance'] = $request->boolean('can_mark_attendance');
@@ -245,6 +253,10 @@ class TeacherController extends Controller
             'computerStudents' => Student::where('program_type', 'computer')
                 ->orderBy('first_name')
                 ->get(['id', 'first_name', 'last_name', 'admission_number', 'course_name', 'course_duration']),
+            'lastEmployeeCode' => Teacher::withTrashed()
+                ->whereNotNull('employee_code')
+                ->latest('id')
+                ->value('employee_code'),
         ];
     }
 }

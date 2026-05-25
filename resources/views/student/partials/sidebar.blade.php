@@ -25,8 +25,8 @@
         <a href="{{ route('student.timetable') }}" class="{{ request()->routeIs('student.timetable') ? 'active' : '' }}">
             <i class="fa-solid fa-table-list"></i> <span>Timetable</span>
         </a>
-        <a href="{{ route('student.invoices') }}" class="{{ request()->routeIs('student.invoices') ? 'active' : '' }}">
-            <i class="fa-solid fa-receipt"></i> <span>Invoices</span>
+        <a href="{{ route('student.bill') }}" class="{{ request()->routeIs('student.bill*') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-pdf"></i> <span>Download Bill</span>
         </a>
         <a href="{{ route('student.profile') }}" class="{{ request()->routeIs('student.profile*') ? 'active' : '' }}">
             <i class="fa-solid fa-user-pen"></i> <span>Profile</span>

@@ -42,7 +42,7 @@
         <div class="teacher-filter-grid">
             <label>
                 <span>Attendance Date</span>
-                <input type="date" name="date" value="{{ $date }}" class="form-control">
+                <input type="date" name="date" value="{{ $today }}" class="form-control" readonly>
             </label>
             <label>
                 <span>Search Student</span>
@@ -130,7 +130,7 @@
         @if($teacher->can_mark_attendance)
             <div class="teacher-save-bar">
                 <div>
-                    <strong>{{ $isToday ? 'Save today attendance' : 'Save '.$selectedDay.' attendance' }}</strong>
+                    <strong>Save today attendance</strong>
                     <span>{{ \Carbon\Carbon::parse($date)->format('d M Y') }}</span>
                 </div>
                 <button class="teacher-save-btn" {{ $students->isEmpty() ? 'disabled' : '' }}>

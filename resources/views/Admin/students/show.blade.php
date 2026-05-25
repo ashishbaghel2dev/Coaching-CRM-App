@@ -21,7 +21,7 @@
             <div class="student-detail-dashbard-left">
                 <div class="student-profile-card">
                     <div class="profile-header">
-                        <img src="{{ asset($student->image) }}" alt="Student Avatar" class="profile-img">
+                        <img src="{{ asset($student->image ?: 'images/user.png') }}" alt="Student Avatar" class="profile-img">
                         <div class="profile-meta">
                             <span class="status-pill">{{$student->status}}</span>
                             <h5 >{{ $student->first_name }} {{ $student->last_name }}</h5>
@@ -118,7 +118,7 @@
       </div>
       <div class="modal-body">
       <div class="profile-header justify-content-center">
-                        <img src="{{ asset($student->image) }}" alt="Student Avatar" class="profile-img">
+                        <img src="{{ asset($student->image ?: 'images/user.png') }}" alt="Student Avatar" class="profile-img">
                         <div class="profile-meta">
 
                             <h5 >{{ $student->first_name }} {{ $student->last_name }}</h5>

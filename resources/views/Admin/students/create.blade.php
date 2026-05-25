@@ -97,13 +97,15 @@
 
             <div class="col-md-3 mb-3">
                 <label class="form-label">Student ID *</label>
-                <input type="text" name="student_id" class="form-control" value="{{ old('student_id') }}" required>
+                <input type="text" name="student_id" class="form-control" value="{{ old('student_id', $suggestedStudentId) }}" required>
+                <small class="text-muted">Suggested next ID based on the last student entry.</small>
             </div>
 
 
             <div class="col-md-3 mb-3">
                 <label class="form-label">Admission No *</label>
-                <input type="text" name="admission_number" class="form-control" value="{{ old('admission_number') }}" required>
+                <input type="text" name="admission_number" class="form-control" value="{{ old('admission_number', $suggestedAdmissionNumber) }}" required>
+                <small class="text-muted">Suggested next admission number.</small>
             </div>
 
             <div class="col-md-3 mb-3">
@@ -321,6 +323,10 @@
 
     <script>
 function previewStudentImage(event) {
+    if (!event.target.files.length) {
+        return;
+    }
+
     const preview = document.getElementById('imagePreview');
     preview.src = URL.createObjectURL(event.target.files[0]);
 }

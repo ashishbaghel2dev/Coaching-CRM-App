@@ -52,6 +52,12 @@ Route::middleware(['student.auth'])->prefix('student')->name('student.')->contro
     Route::get('/invoices', 'invoices')->name('invoices');
 });
 
+Route::middleware(['student.auth'])->prefix('student')->name('student.')->controller(InvoiceController::class)->group(function () {
+    Route::get('/bill', 'studentBill')->name('bill');
+    Route::get('/bill/preview', 'studentPreviewBill')->name('bill.preview');
+    Route::get('/bill/download', 'studentDownloadBill')->name('bill.download');
+});
+
 Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->controller(TeacherDashboardController::class)->group(function () {
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/students', 'students')->name('students');

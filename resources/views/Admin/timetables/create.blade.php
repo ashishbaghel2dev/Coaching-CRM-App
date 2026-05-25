@@ -30,10 +30,26 @@
             <form method="GET" action="{{ route('timetables.create') }}" class="row g-2 align-items-end">
                 <div class="col-md-2">
                     <label class="form-label">Student Type</label>
-                    <select name="program_type" class="form-select" onchange="this.form.submit()">
+                    <select name="program_type" class="form-select" onchange="this.form.submit()" {{ $selectedTeacher ? 'disabled' : '' }}>
                         <option value="coaching" {{ $programType === 'coaching' ? 'selected' : '' }}>Coaching</option>
                         <option value="computer" {{ $programType === 'computer' ? 'selected' : '' }}>Computer</option>
                     </select>
+                    @if($selectedTeacher)
+                        <input type="hidden" name="program_type" value="{{ $programType }}">
+                    @endif
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Teacher</label>
+                    <select name="teacher_id" class="form-select" onchange="sessionStorage.removeItem('selected_timetable_students'); this.form.submit()">
+                        <option value="">Select Teacher</option>
+                        @foreach($teachers as $teacher)
+                            <option value="{{ $teacher->id }}" {{ request('teacher_id') == $teacher->id ? 'selected' : '' }}>
+                                {{ $teacher->name }} ({{ ucfirst($teacher->teacher_type ?? 'coaching') }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Students are limited to this teacher's assigned scope.</small>
                 </div>
 
                 @if($programType === 'coaching')
@@ -69,7 +85,7 @@
 
                 <div class="col-md-3">
                     <button class="fee-btn">Filter</button>
-                    <a href="{{ route('timetables.create') }}" class="login-detail-btn">Reset</a>
+                    <a href="{{ route('timetables.create') }}" class="login-detail-btn" onclick="sessionStorage.removeItem('selected_timetable_students')">Reset</a>
                 </div>
             </form>
         </div>
@@ -98,17 +114,7 @@
                         </select>
                     </div>
 
-                    <div class="col-md-3">
-                        <label class="form-label">Teacher</label>
-                        <select name="teacher_id" class="form-select">
-                            <option value="">Select Teacher</option>
-                            @foreach($teachers as $teacher)
-                                <option value="{{ $teacher->id }}" {{ old('teacher_id') == $teacher->id ? 'selected' : '' }}>
-                                    {{ $teacher->name }} ({{ ucfirst($teacher->teacher_type ?? 'coaching') }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <input type="hidden" name="teacher_id" value="{{ old('teacher_id', request('teacher_id')) }}">
 
                     <div class="col-md-3">
                         <label class="form-label">Time Slot</label>
@@ -131,6 +137,9 @@
                     <h5 class="mb-0">Select Students</h5>
                     <small class="text-muted">
                         Showing {{ $students->firstItem() ?? 0 }}-{{ $students->lastItem() ?? 0 }} of {{ $students->total() }} students
+                        @if($selectedTeacher)
+                            for {{ $selectedTeacher->name }}
+                        @endif
                     </small>
                 </div>
                 <div class="d-flex gap-2 align-items-center">

@@ -130,6 +130,9 @@ return '<i class="fa-solid fa-sort"></i>';
                                 </div>
                             </th>
 
+                            <th class="py-3 text-end">Paid</th>
+                            <th class="py-3 text-end">Balance</th>
+
                             <th class="py-3 text-center">Action</th>
                             <th class="py-3">
                                 <div class="sort-box">
@@ -211,7 +214,7 @@ return '<i class="fa-solid fa-sort"></i>';
                                 @elseif($fee->status == 'partial')
                                 <span
                                     class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 fs-6">
-                                    <i class="fas fa-clock me-1"></i>Partial
+                                    <i class="fas fa-clock me-1"></i>Partial Paid
                                 </span>
                                 @else
                                 <span
@@ -219,6 +222,12 @@ return '<i class="fa-solid fa-sort"></i>';
                                     <i class="fas fa-times-circle me-1"></i>Unpaid
                                 </span>
                                 @endif
+                            </td>
+                            <td class="fw-semibold text-success">
+                                ₹{{ number_format($fee->paid_amount ?? 0, 0) }}
+                            </td>
+                            <td class="fw-semibold {{ ($fee->balance_amount ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
+                                ₹{{ number_format($fee->balance_amount ?? 0, 0) }}
                             </td>
                             <td class="text-center">
                                 <div class="d-flex gap-2">
@@ -244,7 +253,7 @@ return '<i class="fa-solid fa-sort"></i>';
                                 </div>
                             </td>
                             <td class="text-muted">
-                                {{ ($fee->status == 'paid' && $fee->paid_date)
+                                {{ ($fee->status !== 'unpaid' && $fee->paid_date)
                                 ? \Carbon\Carbon::parse($fee->paid_date)->format('d M Y')
                                 : 'Not Paid Yet'
                                 }}
@@ -255,7 +264,7 @@ return '<i class="fa-solid fa-sort"></i>';
                             </td>
                             <td class="text-muted">
 
-                                {{ ($fee->status == 'paid' && $fee->paid_date)
+                                {{ ($fee->status !== 'unpaid' && $fee->payment_type)
                                 ? $fee->payment_type
                                 : 'Not Paid Yet'
                                 }}
@@ -267,7 +276,7 @@ return '<i class="fa-solid fa-sort"></i>';
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="text-center py-5">
+                            <td colspan="11" class="text-center py-5">
                                 <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
                                 <p class="text-muted mb-0">No fee records found</p>
                             </td>

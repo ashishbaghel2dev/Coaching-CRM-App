@@ -107,6 +107,18 @@ return '<i class="fa-solid fa-sort"></i>';
                                 </div>
 
                             </th>
+                            <th>
+                                <div class="sort-box">
+                                    <p>Paid</p>
+                                    <p></p>
+                                </div>
+                            </th>
+                            <th>
+                                <div class="sort-box">
+                                    <p>Balance</p>
+                                    <p></p>
+                                </div>
+                            </th>
                           <th>
                                 <div class="sort-box">
                                     <p>Discount </p>
@@ -198,8 +210,8 @@ return '<i class="fa-solid fa-sort"></i>';
                                 @if($fee->status == 'paid')
                                 <span class="badge bg-success">Paid</span>
 
-                                @elseif($fee->status == 'pending')
-                                <span class="badge bg-warning">Pending</span>
+                                @elseif($fee->status == 'partial')
+                                <span class="badge bg-warning">Partial Paid</span>
 
                                 @else
                                 <span class="badge bg-danger">Due</span>
@@ -209,7 +221,7 @@ return '<i class="fa-solid fa-sort"></i>';
                               <td>
     @if($fee->status == 'unpaid')
         Not Paid Yet
-    @elseif($fee->status == 'paid')
+    @elseif($fee->paid_date)
         {{ \Carbon\Carbon::parse($fee->paid_date)->format('d M Y') }}
     @else
         -
@@ -237,6 +249,8 @@ return '<i class="fa-solid fa-sort"></i>';
                             </td>
   <td>{{ $fee->fees_of_month }}</td>
        <td>₹{{ number_format($fee->amount,0) }}</td>
+       <td class="text-success">₹{{ number_format($fee->paid_amount ?? 0,0) }}</td>
+       <td class="{{ ($fee->balance_amount ?? 0) > 0 ? 'text-danger' : 'text-success' }}">₹{{ number_format($fee->balance_amount ?? 0,0) }}</td>
    <td>
     {{ $fee->discount < 1 
         ? 'No Discount' 
@@ -244,7 +258,7 @@ return '<i class="fa-solid fa-sort"></i>';
     }}
 </td>
         <td>
-    {{ $fee->status == 'unpaid' ? 'Not Paid Yet' : $fee->payment_type }}
+    {{ $fee->status == 'unpaid' ? 'Not Paid Yet' : ($fee->payment_type ?: '-') }}
 </td>
 
                             <td>{{ $fee->fees_group }}</td>

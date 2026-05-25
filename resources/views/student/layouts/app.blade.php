@@ -579,8 +579,8 @@
             <i class="fa-solid fa-table-list"></i>
             <span>Time</span>
         </a>
-        <a href="{{ route('student.invoices') }}" class="{{ request()->routeIs('student.invoices') ? 'active' : '' }}">
-            <i class="fa-solid fa-receipt"></i>
+        <a href="{{ route('student.bill') }}" class="{{ request()->routeIs('student.bill*') ? 'active' : '' }}">
+            <i class="fa-solid fa-file-pdf"></i>
             <span>Bills</span>
         </a>
         <a href="{{ route('student.profile') }}" class="{{ request()->routeIs('student.profile*') ? 'active' : '' }}">

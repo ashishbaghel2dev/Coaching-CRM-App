@@ -16,7 +16,7 @@
 <div class="student-strip">
 
     <div class="student-left">
-        <img src="{{ asset($student->image) }}" alt="Student Image">
+        <img src="{{ asset($student->image ?: 'images/user.png') }}" alt="Student Image">
 
         <div class="student-info">
             <p class="student-name">
@@ -100,12 +100,18 @@
                             </div>
 
                             <div class="col-md-4 mb-3">
-                                <label class="form-label">Paid Date</label>
-                                <input type="date" name="paid_date" class="form-control">
+                                <label class="form-label">Student Paid</label>
+                                <input type="number" name="paid_amount" class="form-control" min="0" step="0.01" placeholder="400">
+                                <small class="text-muted">Remaining balance is calculated automatically.</small>
                             </div>
                         </div>
 
                         <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Paid Date</label>
+                                <input type="date" name="paid_date" class="form-control">
+                            </div>
+
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Fees Of Month</label>
                                 <input type="text" name="fees_of_month" class="form-control" placeholder="Jan 2026">
@@ -113,12 +119,11 @@
 
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Payment Type</label>
-                                <select name="payment_type" class="form-control" required>
+                                <select name="payment_type" class="form-control">
                                     <option value="">Select</option>
-                                    <option value="Cash">Cash</option>
-                                    <option value="UPI">UPI</option>
-                                    <option value="Bank">Bank</option>
-                                    <option value="Card">Card</option>
+                                    @foreach(['Cash', 'UPI', 'Bank', 'Card'] as $type)
+                                        <option value="{{ $type }}" {{ old('payment_type') === $type ? 'selected' : '' }}>{{ $type }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                         </div>
@@ -131,9 +136,9 @@
                         <div class="mb-3">
                             <label class="form-label">Status</label>
                             <select name="status" class="form-control" required>
-                                <option value="paid">Paid</option>
-                                <option value="partial">Partial</option>
-                                <option value="unpaid">Unpaid</option>
+                                <option value="paid" {{ old('status') === 'paid' ? 'selected' : '' }}>Paid</option>
+                                <option value="partial" {{ old('status') === 'partial' ? 'selected' : '' }}>Partial Paid</option>
+                                <option value="unpaid" {{ old('status') === 'unpaid' ? 'selected' : '' }}>Unpaid</option>
                             </select>
                         </div>
 

@@ -2,7 +2,7 @@
 
 @section('title', 'My Timetable')
 @section('page_title', 'My Timetable')
-@section('page_subtitle', 'Assigned classes and time slots')
+@section('page_subtitle', 'Subject, teacher, timing, and classmates')
 
 @section('content')
 <div class="row g-3">
@@ -15,19 +15,20 @@
                         <thead>
                             <tr>
                                 <th>Subject</th>
+                                <th>Teacher</th>
                                 <th>Time</th>
+                                <th>Students</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($items as $item)
                                 <tr>
                                     <td>{{ $item->subject }}</td>
+                                    <td>{{ $item->teacher->name ?? '-' }}</td>
                                     <td>
-                                        {{ $item->timeSlot->slot_name ?? '-' }}
-                                        <div class="text-muted small">
-                                            {{ $item->timeSlot ? $item->timeSlot->start_time.' - '.$item->timeSlot->end_time : '' }}
-                                        </div>
+                                        {{ $item->timeSlot ? \Carbon\Carbon::parse($item->timeSlot->start_time)->format('h:i A').' - '.\Carbon\Carbon::parse($item->timeSlot->end_time)->format('h:i A') : '-' }}
                                     </td>
+                                    <td>{{ $item->students->map(fn ($classmate) => trim($classmate->first_name.' '.$classmate->last_name))->filter()->join(', ') ?: '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -15,6 +15,7 @@
 
     @if($pendingRequest)
         <div class="alert alert-warning">
+            <strong class="text-danger">Status: {{ ucfirst($pendingRequest->status) }}</strong><br>
             Your profile update request is pending admin approval. Submitting again will replace the previous pending request.
         </div>
     @endif
@@ -48,8 +49,7 @@
 
             <label>
                 <span>Gmail / Email</span>
-                <input type="email" name="email" value="{{ old('email', $student->email) }}" class="form-control @error('email') is-invalid @enderror" placeholder="name@gmail.com">
-                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <input type="email" value="{{ $student->email }}" class="form-control" readonly>
             </label>
 
             <label>
@@ -90,6 +90,42 @@
                 <span>Address</span>
                 <textarea name="address" rows="3" class="form-control @error('address') is-invalid @enderror">{{ old('address', $student->address) }}</textarea>
                 @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </label>
+        </div>
+    </div>
+
+    <div class="portal-card student-profile-card mb-3">
+        <div class="student-section-head">
+            <div>
+                <h5 class="mb-0">Academic & Contact Details</h5>
+                <small class="text-muted">These details are managed by admin.</small>
+            </div>
+        </div>
+
+        <div class="student-profile-grid">
+            <label>
+                <span>Mobile Number</span>
+                <input type="text" value="{{ $student->contact_number }}" class="form-control" readonly>
+            </label>
+            <label>
+                <span>Father's Number</span>
+                <input type="text" value="{{ $student->father_number }}" class="form-control" readonly>
+            </label>
+            <label>
+                <span>Class</span>
+                <input type="text" value="{{ $student->class->name ?? '-' }}" class="form-control" readonly>
+            </label>
+            <label>
+                <span>Course</span>
+                <input type="text" value="{{ $student->course_name ?? '-' }}" class="form-control" readonly>
+            </label>
+            <label>
+                <span>Duration</span>
+                <input type="text" value="{{ $student->course_duration ?? '-' }}" class="form-control" readonly>
+            </label>
+            <label>
+                <span>Admission Number</span>
+                <input type="text" value="{{ $student->admission_number }}" class="form-control" readonly>
             </label>
         </div>
     </div>
