@@ -7,12 +7,12 @@ use Spatie\LaravelPdf\Facades\Pdf;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
-use App\Models\StudentBill;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 
 
@@ -119,78 +119,193 @@ public function studentInvoiceList(Request $request)
     return view('admin.invoices.student-list', compact('students', 'classes', 'programType'));
 }
 
-public function previewMultiple()
+public function showEmailBillsForm(Request $request)
 {
-    $files = session('files');
+    $classes = ClassModel::orderBy('name')->get(['id', 'name']);
+    $programType = $request->get('program_type');
 
-    if (!$files) {
-        return redirect()->back()->with('error', 'No files found');
+    $students = Student::with([
+        'class:id,name',
+        'fees' => fn ($query) => $query->whereIn('status', ['unpaid', 'partial']),
+    ])
+        ->when(in_array($programType, ['coaching', 'computer']), fn ($query) => $query->where('program_type', $programType))
+        ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+        ->when($request->filled('search'), function ($query) use ($request) {
+            $query->where(function ($q) use ($request) {
+                $q->where('first_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('admission_number', 'like', '%'.$request->search.'%')
+                    ->orWhere('email', 'like', '%'.$request->search.'%');
+            });
+        })
+        ->whereHas('fees', fn ($query) => $query->whereIn('status', ['unpaid', 'partial']))
+        ->orderBy('first_name')
+        ->get();
+
+    return view('admin.invoices.email-student-bills', compact('students', 'classes', 'programType'));
+}
+
+public function sendStudentBillEmails(Request $request)
+{
+    $validated = $request->validate([
+        'students' => ['required', 'array'],
+        'students.*' => ['integer', 'exists:students,id'],
+    ]);
+
+    if (config('mail.default') !== 'smtp') {
+        return back()->with('warning', 'Mail not sent. Current MAIL_MAILER is '.config('mail.default').'. Set MAIL_MAILER=smtp and run php artisan config:clear.');
     }
 
-    return view('admin.invoices.preview-multiple', compact('files'));
+    if (blank(config('mail.mailers.smtp.host')) || (string) config('mail.mailers.smtp.port') === '2525') {
+        return back()->with('warning', 'Mail not sent. SMTP host/port is not configured for Gmail. Update .env and run php artisan config:clear.');
+    }
+
+    $students = Student::with('class')
+        ->whereIn('id', array_values(array_unique($validated['students'])))
+        ->get();
+
+    $sent = 0;
+    $skipped = [];
+    $failed = [];
+
+    foreach ($students as $student) {
+        if (blank($student->email)) {
+            $skipped[] = $student->full_name.' has no email address.';
+            continue;
+        }
+
+        $invoice = $this->getInvoiceData($student->id);
+
+        if (($invoice['total'] ?? 0) <= 0 || empty($invoice['fees'])) {
+            $skipped[] = $student->full_name.' has no pending bill amount.';
+            continue;
+        }
+
+        try {
+            Mail::send('emails.student-bill-html', [
+                'student' => $student,
+                'invoice' => $invoice,
+            ], function ($message) use ($student, $invoice) {
+                $message->to($student->email, $student->full_name)
+                    ->subject('Pending Fee Bill - '.$invoice['business_name']);
+            });
+
+            $sent++;
+        } catch (Throwable $e) {
+            Log::error('Student bill email failed', [
+                'student_id' => $student->id,
+                'email' => $student->email,
+                'error' => $e->getMessage(),
+            ]);
+
+            $failed[] = $student->full_name.': '.$e->getMessage();
+        }
+    }
+
+    $message = $sent.' student bill email'.($sent === 1 ? '' : 's').' sent successfully.';
+
+    if ($failed) {
+        return back()
+            ->with($sent > 0 ? 'success' : 'warning', $message)
+            ->with('warning', 'Some emails failed. '.implode(' ', $failed));
+    }
+
+    if ($skipped) {
+        return back()
+            ->with('success', $message)
+            ->with('warning', implode(' ', $skipped));
+    }
+
+    return back()->with('success', $message);
+}
+
+public function previewMultiple()
+{
+    $studentIds = session('bill_student_ids', []);
+
+    if (! $studentIds) {
+        return redirect()->back()->with('error', 'No bills selected');
+    }
+
+    $students = Student::with('class')
+        ->whereIn('id', $studentIds)
+        ->orderBy('first_name')
+        ->get();
+
+    return view('admin.invoices.preview-multiple', compact('students'));
 }
 
 
 
 public function generateMultipleBills(Request $request)
 {
-    $studentIds = $request->students;
+    $studentIds = array_values(array_unique(array_map('intval', $request->input('students', []))));
 
     if (!$studentIds) {
         return back()->with('error', 'No students selected');
     }
 
-    // Create bills directory if not exists
-    if (!\Storage::disk('public')->exists('bills')) {
-        \Storage::disk('public')->makeDirectory('bills');
-    }
-
-    $generatedFiles = [];
-
-    foreach ($studentIds as $id) {
-        $invoice = $this->getInvoiceData($id, true);
-
-        $fileName = 'Bill-'.$invoice['invoice_no'].'.pdf';
-
-        $this->invoicePdf($invoice)
-        ->disk('public')
-        ->save('bills/'.$fileName);
-
-        $generatedFiles[] = $fileName;
-    }
-
     return redirect()->route('invoices.preview-multiple')
-        ->with('files', $generatedFiles);
+        ->with('bill_student_ids', $studentIds);
 }
 
 public function downloadMultiple(Request $request)
 {
-    $files = $request->input('files');
+    $studentIds = array_values(array_unique(array_map('intval', $request->input('students', []))));
 
-    if (!$files) {
-        return back()->with('error', 'No files selected');
+    if (!$studentIds) {
+        return back()->with('error', 'No students selected');
     }
 
     $zipFileName = 'All_Bills_'.time().'.zip';
-    $zipPath = storage_path('app/public/bills/'.$zipFileName);
+    $tempDir = storage_path('app/temp-bills');
+    $zipPath = $tempDir.'/'.$zipFileName;
+
+    if (! is_dir($tempDir)) {
+        mkdir($tempDir, 0755, true);
+    }
 
     $zip = new \ZipArchive;
+    $tempFiles = [];
 
     if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === TRUE) {
 
-        foreach ($files as $file) {
-            $filePath = storage_path('app/public/bills/'.$file);
+        foreach ($studentIds as $studentId) {
+            $invoice = $this->getInvoiceData($studentId, true);
+
+            if (empty($invoice['fees']) || ($invoice['total'] ?? 0) <= 0) {
+                continue;
+            }
+
+            $fileName = 'Bill-'.$invoice['invoice_no'].'.pdf';
+            $filePath = $tempDir.'/'.$fileName;
+
+            $this->invoicePdf($invoice)->save($filePath);
 
             if (file_exists($filePath)) {
-                $zip->addFile($filePath, $file);
+                $zip->addFile($filePath, $fileName);
+                $tempFiles[] = $filePath;
             }
         }
 
         $zip->close();
 
+        foreach ($tempFiles as $tempFile) {
+            if (file_exists($tempFile)) {
+                unlink($tempFile);
+            }
+        }
 
     } else {
         return back()->with('error', 'Could not create ZIP file');
+    }
+
+    if (! file_exists($zipPath) || count($tempFiles) === 0) {
+        if (file_exists($zipPath)) {
+            unlink($zipPath);
+        }
+
+        return back()->with('error', 'Could not generate bill ZIP');
     }
 
     return response()->download($zipPath)->deleteFileAfterSend(true);

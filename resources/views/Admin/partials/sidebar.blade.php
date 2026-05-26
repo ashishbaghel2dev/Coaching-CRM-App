@@ -6,11 +6,12 @@
                 [
                     'title' => 'Dashboard',
                     'icon' => 'fa-solid fa-gauge-high',
-                    'active' => request()->routeIs('dashboard') || request()->routeIs('admin.analysis.*') || request()->routeIs('notifications.*'),
+                    'active' => request()->routeIs('dashboard') || request()->routeIs('admin.analysis.*') || request()->routeIs('notifications.*') || request()->routeIs('admin.guide.*'),
                     'links' => [
                         ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
                         ['label' => 'Detailed Analysis', 'route' => route('admin.analysis.index'), 'active' => request()->routeIs('admin.analysis.*')],
                         ['label' => 'Notifications', 'route' => route('notifications.index'), 'active' => request()->routeIs('notifications.*')],
+                        ['label' => 'Application Guide', 'route' => route('admin.guide.index'), 'active' => request()->routeIs('admin.guide.*')],
                     ],
                 ],
             ],
@@ -40,6 +41,7 @@
                         ['label' => 'Computer Fees', 'route' => route('fees.index', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.index') && request('program_type') === 'computer'],
                         ['label' => 'Bulk Fees', 'route' => route('fees.bulk.form', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.bulk.*') && request('program_type') === 'computer'],
                         ['label' => 'Computer Bills', 'route' => route('invoices.students', ['program_type' => 'computer']), 'active' => request()->routeIs('invoices.students') && request('program_type') === 'computer'],
+                        ['label' => 'Email Bills', 'route' => route('invoices.email-student-bills', ['program_type' => 'computer']), 'active' => request()->routeIs('invoices.email-student-bills*') && request('program_type') === 'computer'],
                     ],
                 ],
             ],
@@ -65,6 +67,7 @@
                         ['label' => 'Coaching Fees', 'route' => route('fees.index', ['program_type' => 'coaching']), 'active' => request()->routeIs('fees.index') && request('program_type', 'coaching') !== 'computer'],
                         ['label' => 'Generate Bulk Fees', 'route' => route('fees.bulk.form', ['program_type' => 'coaching']), 'active' => request()->routeIs('fees.bulk.*') && request('program_type', 'coaching') !== 'computer'],
                         ['label' => 'Coaching Invoices', 'route' => route('invoices.students', ['program_type' => 'coaching']), 'active' => request()->routeIs('invoices.students') && request('program_type', 'coaching') !== 'computer'],
+                        ['label' => 'Email Student Bills', 'route' => route('invoices.email-student-bills', ['program_type' => 'coaching']), 'active' => request()->routeIs('invoices.email-student-bills*') && request('program_type', 'coaching') !== 'computer'],
                     ],
                 ],
                 [
@@ -87,12 +90,14 @@
                 [
                     'title' => 'Settings',
                     'icon' => 'fa-solid fa-gear',
-                    'active' => request()->routeIs('admin.profile.*', 'admin.profile-requests.*', 'admin.credentials.*', 'status.*'),
+                    'active' => request()->routeIs('admin.profile.*', 'admin.profile-requests.*', 'admin.credentials.*', 'status.*', 'maintenance.*', 'mail-settings.*'),
                     'links' => [
                         ['label' => 'Admin Profile', 'route' => route('admin.profile.edit'), 'active' => request()->routeIs('admin.profile.*')],
                         ['label' => 'Account Credentials', 'route' => route('admin.credentials.index'), 'active' => request()->routeIs('admin.credentials.*')],
                         ['label' => 'Profile Requests', 'route' => route('admin.profile-requests.index'), 'active' => request()->routeIs('admin.profile-requests.*')],
                         ['label' => 'Status Management', 'route' => route('status.index'), 'active' => request()->routeIs('status.*')],
+                        ['label' => 'SMTP Settings', 'route' => route('mail-settings.edit'), 'active' => request()->routeIs('mail-settings.*')],
+                        ['label' => 'Maintenance', 'route' => route('maintenance.index'), 'active' => request()->routeIs('maintenance.*')],
                     ],
                 ],
                 [

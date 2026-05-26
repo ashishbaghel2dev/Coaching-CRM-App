@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\AccountCredentialController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ClassController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MaintenanceController;
+use App\Http\Controllers\Admin\MailSettingController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\StudentFeeController;
 use App\Http\Controllers\Admin\StudentProfileUpdateRequestController;
@@ -83,6 +85,17 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::patch('/credentials/students/{student}', [AccountCredentialController::class, 'updateStudent'])->name('admin.credentials.students.update');
     Route::patch('/credentials/teachers/{teacher}', [AccountCredentialController::class, 'updateTeacher'])->name('admin.credentials.teachers.update');
     Route::get('/notifications', [AppNotificationController::class, 'index'])->name('notifications.index');
+    Route::view('/application-guide', 'admin.guide.index')->name('admin.guide.index');
+    Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+    Route::post('/maintenance/optimize-clear', [MaintenanceController::class, 'optimizeClear'])->name('maintenance.optimize-clear');
+    Route::post('/maintenance/config-clear', [MaintenanceController::class, 'clearConfig'])->name('maintenance.config-clear');
+    Route::post('/maintenance/views-clear', [MaintenanceController::class, 'clearViews'])->name('maintenance.views-clear');
+    Route::post('/maintenance/routes-clear', [MaintenanceController::class, 'clearRoutes'])->name('maintenance.routes-clear');
+    Route::delete('/maintenance/stored-bills', [MaintenanceController::class, 'deleteStoredBills'])->name('maintenance.delete-stored-bills');
+    Route::delete('/maintenance/temp-bills', [MaintenanceController::class, 'deleteTempBills'])->name('maintenance.delete-temp-bills');
+    Route::get('/mail-settings', [MailSettingController::class, 'edit'])->name('mail-settings.edit');
+    Route::put('/mail-settings', [MailSettingController::class, 'update'])->name('mail-settings.update');
+    Route::post('/mail-settings/test', [MailSettingController::class, 'sendTest'])->name('mail-settings.test');
     Route::get('/profile-requests', [StudentProfileUpdateRequestController::class, 'index'])->name('admin.profile-requests.index');
     Route::patch('/profile-requests/{profileRequest}/approve', [StudentProfileUpdateRequestController::class, 'approve'])->name('admin.profile-requests.approve');
     Route::patch('/profile-requests/{profileRequest}/reject', [StudentProfileUpdateRequestController::class, 'reject'])->name('admin.profile-requests.reject');
@@ -147,6 +160,8 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
 
     Route::prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/students', [InvoiceController::class, 'studentInvoiceList'])->name('students');
+        Route::get('/email-student-bills', [InvoiceController::class, 'showEmailBillsForm'])->name('email-student-bills');
+        Route::post('/email-student-bills', [InvoiceController::class, 'sendStudentBillEmails'])->name('email-student-bills.send');
         Route::post('/generate-multiple', [InvoiceController::class, 'generateMultipleBills'])->name('generate-multiple');
         Route::get('/preview-multiple', [InvoiceController::class, 'previewMultiple'])->name('preview-multiple');
         Route::post('/download-multiple', [InvoiceController::class, 'downloadMultiple'])->name('download-multiple');

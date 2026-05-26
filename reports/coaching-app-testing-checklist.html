@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Youth Group Coaching App - Full Testing Checklist</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 16mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            color: #172033;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            line-height: 1.45;
+            background: #fff;
+        }
+
+        .cover {
+            min-height: 255mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 12mm 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            border: 1px solid #dce5f2;
+            border-radius: 8px;
+            padding: 6px;
+        }
+
+        .brand h1 {
+            margin: 0;
+            color: #0056b3;
+            font-size: 26px;
+            line-height: 1.15;
+        }
+
+        .brand p,
+        .muted {
+            margin: 3px 0 0;
+            color: #64748b;
+        }
+
+        .cover-title {
+            border-left: 6px solid #0056b3;
+            padding-left: 18px;
+        }
+
+        .cover-title h2 {
+            margin: 0 0 12px;
+            font-size: 34px;
+            line-height: 1.1;
+            color: #111827;
+        }
+
+        .cover-title p {
+            max-width: 560px;
+            margin: 0;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .meta-card {
+            border: 1px solid #dce5f2;
+            border-radius: 8px;
+            padding: 12px;
+            background: #f8fbff;
+        }
+
+        .meta-card strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #0f172a;
+        }
+
+        h2.section-title {
+            margin: 0 0 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #0056b3;
+            color: #0056b3;
+            font-size: 20px;
+            page-break-after: avoid;
+        }
+
+        h3 {
+            margin: 18px 0 6px;
+            color: #111827;
+            font-size: 15px;
+            page-break-after: avoid;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0 14px;
+        }
+
+        th {
+            background: #0056b3;
+            color: #fff;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        th,
+        td {
+            border: 1px solid #d9e2ef;
+            padding: 7px 8px;
+            vertical-align: top;
+        }
+
+        tbody tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+
+        .check {
+            width: 22px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .feature {
+            width: 24%;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .priority {
+            display: inline-block;
+            min-width: 46px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .p-high {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .p-med {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .p-low {
+            color: #075985;
+            background: #e0f2fe;
+        }
+
+        .note {
+            padding: 10px 12px;
+            margin: 10px 0 14px;
+            border-left: 4px solid #149477;
+            background: #effaf6;
+            color: #334155;
+        }
+
+        ul {
+            margin: 5px 0 0 18px;
+            padding: 0;
+        }
+
+        li {
+            margin-bottom: 3px;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            color: #64748b;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <section class="cover">
+        <div class="brand">
+            <img src="../public/logo.png" alt="Youth Group Logo">
+            <div>
+                <h1>Youth Group</h1>
+                <p>Coaching Center & Computer Classes Management System</p>
+            </div>
+        </div>
+
+        <div class="cover-title">
+            <h2>Full Application Testing Checklist</h2>
+            <p>Complete QA checklist for verifying all important admin, teacher, student, fee, bill, mail, attendance, timetable, maintenance, and error-page functionality before production use.</p>
+        </div>
+
+        <div class="meta-grid">
+            <div class="meta-card">
+                <strong>Document Type</strong>
+                Functional testing checklist
+            </div>
+            <div class="meta-card">
+                <strong>Prepared For</strong>
+                Youth Group Coaching App
+            </div>
+            <div class="meta-card">
+                <strong>Prepared Date</strong>
+                26 May 2026
+            </div>
+            <div class="meta-card">
+                <strong>Recommended Use</strong>
+                Run before deployment and after every major update
+            </div>
+        </div>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">How To Use This Checklist</h2>
+        <div class="note">
+            Mark each row after testing. For failed items, write the bug, screenshot, user role, URL, and exact steps to reproduce.
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Column</th>
+                    <th>Meaning</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="feature">Feature Name</td>
+                    <td>Main function or module being tested.</td>
+                </tr>
+                <tr>
+                    <td class="feature">Use</td>
+                    <td>Why this feature exists and who uses it.</td>
+                </tr>
+                <tr>
+                    <td class="feature">Test Points</td>
+                    <td>Important scenarios to test manually.</td>
+                </tr>
+                <tr>
+                    <td class="feature">Priority</td>
+                    <td>High = business critical, Medium = important, Low = helpful verification.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 class="section-title">Environment Checklist</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Item</th>
+                    <th>Expected Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td>Run database migrations</td>
+                    <td>All new tables/columns exist, including partial fee payment columns and payment history table.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td>Clear Laravel cache</td>
+                    <td>Latest routes, views, and .env values are active.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td>SMTP setup</td>
+                    <td>Mail settings use Gmail SMTP or production SMTP, not log mailer.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td>Storage cleanup</td>
+                    <td>Old bill PDFs/ZIPs are removed if not needed.</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Admin & Authentication</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Login</td>
+                    <td>Allows admin, teacher, and student users to access their portals.</td>
+                    <td>Valid login, invalid password, inactive user, role-based redirect, logout.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Admin Dashboard</td>
+                    <td>Shows overview of students, teachers, fees, attendance, notifications.</td>
+                    <td>Total counts, fee paid/pending calculations, partial fee calculation, recent records, charts.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Account Credentials</td>
+                    <td>Admin manages student and teacher login details.</td>
+                    <td>Search users, update credentials, prevent duplicate usernames, verify login after update.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Status Management</td>
+                    <td>Admin activates or blocks students and users.</td>
+                    <td>Student active/inactive syncs with login user, teacher/admin status changes, self-block prevention.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Student Management</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Add Student</td>
+                    <td>Create coaching or computer-class student with login access.</td>
+                    <td>Required fields, coaching class fields, computer course fields, username uniqueness, password creation.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Auto Student ID</td>
+                    <td>Suggests next Student ID and Admission No for admins.</td>
+                    <td>Verify next ID after last record, leading zeros, manual override, duplicate validation.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Photo Upload</td>
+                    <td>Stores and displays student profile image.</td>
+                    <td>Upload JPG/PNG/WEBP, preview before save, display after create/update, fallback image, old image replacement.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Edit Student</td>
+                    <td>Admin updates student details safely.</td>
+                    <td>Program type switching, class/course nullable logic, sibling group, image update, validation errors.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Import/Export</td>
+                    <td>Bulk manage student records.</td>
+                    <td>CSV template, valid import, duplicate handling, class resolution, program type normalization, export filters.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Trash</td>
+                    <td>Soft-delete and restore student records.</td>
+                    <td>Move to trash, restore, permanent delete, image cleanup, linked fees visibility.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Teacher Management</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Add Teacher</td>
+                    <td>Create teacher profile and login.</td>
+                    <td>Employee code, last employee ID reference, teacher type, username uniqueness, salary fields.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Experience Validation</td>
+                    <td>Accepts numeric experience values including leading zeros.</td>
+                    <td>Test 0, 09, 10, 80, 81, letters, empty value.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Teacher Access Scope</td>
+                    <td>Limits coaching teachers by class and computer teachers by assigned students.</td>
+                    <td>Class access, computer student access, edit access, teacher dashboard visibility.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Teacher Salary</td>
+                    <td>Tracks salary payment records.</td>
+                    <td>Add salary payment, paid/pending status, payment mode/reference, history display.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Fees, Partial Payments & Bills</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Add Fee</td>
+                    <td>Creates student fee record.</td>
+                    <td>Amount, discount, month, payment type, notes, status, student photo display.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Partial Payment</td>
+                    <td>Tracks partial paid amount and remaining balance.</td>
+                    <td>Monthly fee 1000, paid 400, balance 600, status Partial Paid, history entry, student portal display.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Fee Status Update</td>
+                    <td>Shows correct paid date and payment mode.</td>
+                    <td>Paid status, partial status, unpaid status, payment mode display, no false "Fee not paid yet" after payment.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Bulk Fees</td>
+                    <td>Assigns common fee to selected students.</td>
+                    <td>Coaching class selection, computer students, paid/partial/unpaid values, notification creation.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Bill PDF Preview</td>
+                    <td>Generates PDF bill on demand.</td>
+                    <td>Admin preview, student preview, unpaid/partial balance included, no permanent PDF file stored.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Bulk Bill ZIP</td>
+                    <td>Downloads selected bills as temporary ZIP.</td>
+                    <td>Select multiple students, preview selected list, download ZIP, verify PDFs inside, confirm temp files deleted.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Email Student Bills</td>
+                    <td>Sends pending bill as HTML email to selected students.</td>
+                    <td>SMTP setup, missing email skip, pending bill only, HTML template contact details, error message on failure.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Attendance & Timetable</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Admin Attendance</td>
+                    <td>Admin marks and reviews attendance.</td>
+                    <td>Date filter, class filter, computer attendance, present/absent/leave, duplicate date updates.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Teacher Attendance</td>
+                    <td>Teacher marks assigned students only.</td>
+                    <td>Current-day only, previous/future date blocked, assigned class/student scope, dashboard notification.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Timetable Creation</td>
+                    <td>Admin creates subject slots for teachers and students.</td>
+                    <td>Teacher selection, students filtered by teacher access, server validation blocks out-of-scope students.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Timetable</td>
+                    <td>Student views only necessary class details.</td>
+                    <td>Subject name, teacher name, class timing, classmates list, no admin-only info.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Student Portal</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Dashboard</td>
+                    <td>Student sees profile summary, fees, attendance, timetable.</td>
+                    <td>Paid amount, pending balance, partial status, View Bill button, notifications.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Student Fees</td>
+                    <td>Student tracks all fee records.</td>
+                    <td>Paid, partial, unpaid, balance, payment mode, paid date, bill preview/download.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Profile Update Request</td>
+                    <td>Student requests allowed profile changes for admin approval.</td>
+                    <td>Status text red, pending request replacement, admin approve/reject, notification.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Read-only Restricted Fields</td>
+                    <td>Protects important academic/contact data from student edits.</td>
+                    <td>Email, mobile, father number, class, course, duration, admission number are read-only.</td>
+                    <td><span class="priority p-high">High</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Notifications, Maintenance & Error Pages</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Feature Name</th>
+                    <th>Use</th>
+                    <th>Test Points</th>
+                    <th>Priority</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Notifications</td>
+                    <td>Shows fee, attendance, profile, and admin alerts.</td>
+                    <td>Admin notifications, student notifications, teacher notifications, action URLs, dropdown count.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Maintenance Page</td>
+                    <td>Admin clears caches and bill files from UI.</td>
+                    <td>Clear all cache, config, views, routes, delete stored bills, delete temp bills, success messages.</td>
+                    <td><span class="priority p-med">Medium</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Custom 404 Page</td>
+                    <td>Friendly page for missing routes.</td>
+                    <td>Invalid URL, logo display, Go Back button, Login button, mobile layout.</td>
+                    <td><span class="priority p-low">Low</span></td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Custom 403 Page</td>
+                    <td>Friendly page for unauthorized access.</td>
+                    <td>Teacher/admin/student restricted URL, access denied message, logout button, mobile layout.</td>
+                    <td><span class="priority p-low">Low</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="page-break">
+        <h2 class="section-title">Production Readiness Checklist</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="check">Done</th>
+                    <th>Area</th>
+                    <th>Checklist</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Database</td>
+                    <td>Run all migrations, backup database, verify partial payment columns and payment history table.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Mail</td>
+                    <td>Use SMTP mailer, fresh Gmail app password, test bill email to one student first.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">PDF</td>
+                    <td>Preview and download single bill, student bill, and bulk ZIP. Confirm PDFs are not permanently stored.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Access Control</td>
+                    <td>Test admin, teacher, student roles separately. Confirm blocked users cannot log in.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Mobile UI</td>
+                    <td>Check dashboard, student form, fees, attendance, timetable, bill preview, and error pages on mobile width.</td>
+                </tr>
+                <tr>
+                    <td class="check">□</td>
+                    <td class="feature">Cleanup</td>
+                    <td>Use Maintenance page to remove old stored bills and clear caches after deployment.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p class="footer-note">Prepared for Youth Group Coaching App. Keep this PDF with release notes and retest failed items before going live.</p>
+    </section>
+</body>
+</html>

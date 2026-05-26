@@ -36,6 +36,9 @@
             <button type="submit" class="fee-btn" {{ $students->isEmpty() ? 'disabled' : '' }}>
                 Generate Selected Bills
             </button>
+            <a href="{{ route('invoices.email-student-bills', request()->only('program_type')) }}" class="login-detail-btn">
+                Email Student Bills
+            </a>
     </div>
 
     <table>
@@ -63,7 +66,7 @@
             </td>
             <td>{{ $student->father_name }}</td>
             <td>
-                {{ $student->fees->where('status','unpaid')->sum('amount') }}
+                ₹{{ number_format($student->fees->whereIn('status', ['unpaid', 'partial'])->sum(fn ($fee) => $fee->balance_amount), 0) }}
             </td>
             <td>
                 <a href="{{ route('bills.preview', $student->id) }}" class="login-detail-btn" target="_blank">Single</a>
