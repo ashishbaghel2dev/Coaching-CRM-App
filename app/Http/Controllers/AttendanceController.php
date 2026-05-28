@@ -42,6 +42,50 @@ class AttendanceController
         return view('admin.attendance.index', compact('attendances', 'classes'));
     }
 
+    public function monthlyReport(Request $request)
+    {
+        $request->validate([
+            'month' => 'nullable|date_format:Y-m',
+            'class_id' => 'nullable|exists:classes,id',
+            'student_id' => 'nullable|exists:students,id',
+        ]);
+
+        $selectedMonth = $request->input('month', now()->format('Y-m'));
+        $month = Carbon::createFromFormat('Y-m-d', $selectedMonth.'-01')->startOfMonth();
+        $days = collect(range(1, $month->daysInMonth))
+            ->map(fn ($day) => $month->copy()->day($day));
+
+        $students = Student::with('class')
+            ->where('program_type', 'coaching')
+            ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+            ->when($request->filled('student_id'), fn ($query) => $query->where('id', $request->student_id))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+
+        $attendanceRecords = Attendance::whereIn('student_id', $students->pluck('id'))
+            ->whereBetween('date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($records) => $records->keyBy(fn ($record) => Carbon::parse($record->date)->toDateString()));
+
+        $classes = ClassModel::orderBy('name')->get();
+        $filterStudents = Student::where('program_type', 'coaching')
+            ->when($request->filled('class_id'), fn ($query) => $query->where('class_id', $request->class_id))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'admission_number']);
+
+        return view('admin.attendance.monthly-report', compact(
+            'students',
+            'attendanceRecords',
+            'classes',
+            'filterStudents',
+            'days',
+            'selectedMonth'
+        ));
+    }
+
     public function create(Request $request)
     {
         $date = $request->get('date', now()->toDateString());
@@ -113,6 +157,56 @@ class AttendanceController
             ->pluck('course_name');
 
         return view('admin.attendance.computer-index', compact('attendances', 'courses'));
+    }
+
+    public function computerMonthlyReport(Request $request)
+    {
+        $request->validate([
+            'month' => 'nullable|date_format:Y-m',
+            'course_name' => 'nullable|string',
+            'student_id' => 'nullable|exists:students,id',
+        ]);
+
+        $selectedMonth = $request->input('month', now()->format('Y-m'));
+        $month = Carbon::createFromFormat('Y-m-d', $selectedMonth.'-01')->startOfMonth();
+        $days = collect(range(1, $month->daysInMonth))
+            ->map(fn ($day) => $month->copy()->day($day));
+
+        $students = Student::query()
+            ->where('program_type', 'computer')
+            ->when($request->filled('course_name'), fn ($query) => $query->where('course_name', $request->course_name))
+            ->when($request->filled('student_id'), fn ($query) => $query->where('id', $request->student_id))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get();
+
+        $attendanceRecords = Attendance::whereIn('student_id', $students->pluck('id'))
+            ->whereBetween('date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($records) => $records->keyBy(fn ($record) => Carbon::parse($record->date)->toDateString()));
+
+        $courses = Student::where('program_type', 'computer')
+            ->whereNotNull('course_name')
+            ->select('course_name')
+            ->distinct()
+            ->orderBy('course_name')
+            ->pluck('course_name');
+
+        $filterStudents = Student::where('program_type', 'computer')
+            ->when($request->filled('course_name'), fn ($query) => $query->where('course_name', $request->course_name))
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'admission_number', 'course_name']);
+
+        return view('admin.attendance.computer-monthly-report', compact(
+            'students',
+            'attendanceRecords',
+            'courses',
+            'filterStudents',
+            'days',
+            'selectedMonth'
+        ));
     }
 
     public function computerCreate(Request $request)

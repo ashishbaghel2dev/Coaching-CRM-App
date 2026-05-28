@@ -37,6 +37,7 @@
                     'links' => [
                         ['label' => 'Computer Students', 'route' => route('students.index', ['program_type' => 'computer']), 'active' => request()->routeIs('students.index') && request('program_type') === 'computer'],
                         ['label' => 'Computer Attendance', 'route' => route('attendance.computer.index'), 'active' => request()->routeIs('attendance.computer.index')],
+                        ['label' => 'Monthly Computer Attendance', 'route' => route('attendance.computer.monthly-report'), 'active' => request()->routeIs('attendance.computer.monthly-report')],
                         ['label' => 'Add Attendance', 'route' => route('attendance.computer.create'), 'active' => request()->routeIs('attendance.computer.create')],
                         ['label' => 'Computer Fees', 'route' => route('fees.index', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.index') && request('program_type') === 'computer'],
                         ['label' => 'Bulk Fees', 'route' => route('fees.bulk.form', ['program_type' => 'computer']), 'active' => request()->routeIs('fees.bulk.*') && request('program_type') === 'computer'],
@@ -76,6 +77,7 @@
                     'active' => request()->routeIs('attendance.*', 'timetables.*', 'time-slots.*'),
                     'links' => [
                         ['label' => 'Attendance Report', 'route' => route('attendance.index'), 'active' => request()->routeIs('attendance.index')],
+                        ['label' => 'Monthly Attendance', 'route' => route('attendance.monthly-report'), 'active' => request()->routeIs('attendance.monthly-report')],
                         ['label' => 'Add Attendance', 'route' => route('attendance.create'), 'active' => request()->routeIs('attendance.create')],
                         ['label' => 'Assigned Timetables', 'route' => route('timetables.index'), 'active' => request()->routeIs('timetables.index')],
                         ['label' => 'Create Timetable', 'route' => route('timetables.create'), 'active' => request()->routeIs('timetables.create')],

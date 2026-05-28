@@ -170,9 +170,11 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
 
     Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/monthly-report', 'monthlyReport')->name('monthly-report');
         Route::get('/mark', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/computer', 'computerIndex')->name('computer.index');
+        Route::get('/computer/monthly-report', 'computerMonthlyReport')->name('computer.monthly-report');
         Route::get('/computer/mark', 'computerCreate')->name('computer.create');
         Route::post('/computer', 'computerStore')->name('computer.store');
     });
