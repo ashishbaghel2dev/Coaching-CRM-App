@@ -18,6 +18,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceHistoryController;
 use App\Http\Controllers\Student\StudentPortalController;
+use App\Http\Controllers\StudentQueryController;
 use App\Http\Controllers\Teacher\TeacherDashboardController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,11 @@ Route::get('/who', function () {
 Route::get('/', function () {
     return view('Frontend.home');
 });
+
+Route::get('/query/coaching', [StudentQueryController::class, 'coachingCreate'])->name('queries.coaching.create');
+Route::post('/query/coaching', [StudentQueryController::class, 'coachingStore'])->name('queries.coaching.store');
+Route::get('/query/computer', [StudentQueryController::class, 'computerCreate'])->name('queries.computer.create');
+Route::post('/query/computer', [StudentQueryController::class, 'computerStore'])->name('queries.computer.store');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
@@ -78,6 +84,8 @@ Route::middleware(['teacher.auth'])->prefix('teacher')->name('teacher.')->contro
 Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/analysis', [DashboardController::class, 'analysis'])->name('admin.analysis.index');
+    Route::get('/student-queries', [StudentQueryController::class, 'index'])->name('student-queries.index');
+    Route::patch('/student-queries/{studentQuery}/status', [StudentQueryController::class, 'updateStatus'])->name('student-queries.status');
     Route::get('/profile', [AuthController::class, 'editProfile'])->name('admin.profile.edit');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('admin.profile.update');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('admin.profile.password');
@@ -105,6 +113,7 @@ Route::middleware(['admin.auth'])->prefix('dashboard')->group(function () {
 
     Route::prefix('students')->name('students.')->controller(StudentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/sibling-report', 'siblingReport')->name('sibling-report');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/import', 'importForm')->name('import.form');

@@ -10,6 +10,7 @@
                     'links' => [
                         ['label' => 'Overview', 'route' => route('dashboard'), 'active' => request()->routeIs('dashboard')],
                         ['label' => 'Detailed Analysis', 'route' => route('admin.analysis.index'), 'active' => request()->routeIs('admin.analysis.*')],
+                        ['label' => 'Student Queries', 'route' => route('student-queries.index'), 'active' => request()->routeIs('student-queries.*')],
                         ['label' => 'Notifications', 'route' => route('notifications.index'), 'active' => request()->routeIs('notifications.*')],
                         ['label' => 'Application Guide', 'route' => route('admin.guide.index'), 'active' => request()->routeIs('admin.guide.*')],
                     ],
@@ -25,6 +26,7 @@
                     'active' => request()->routeIs('students.*', 'classes.*') && request('program_type', 'coaching') !== 'computer',
                     'links' => [
                         ['label' => 'Coaching Students', 'route' => route('students.index', ['program_type' => 'coaching']), 'active' => request()->routeIs('students.index') && request('program_type', 'coaching') !== 'computer'],
+                        ['label' => 'Sibling Student Details', 'route' => route('students.sibling-report'), 'active' => request()->routeIs('students.sibling-report')],
                         ['label' => 'Manage Classes', 'route' => route('classes.index'), 'active' => request()->routeIs('classes.*')],
                         ['label' => 'Add Student', 'route' => route('students.create'), 'active' => request()->routeIs('students.create')],
                         ['label' => 'Import Students', 'route' => route('students.import.form'), 'active' => request()->routeIs('students.import.*')],

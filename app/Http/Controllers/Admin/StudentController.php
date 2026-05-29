@@ -45,6 +45,121 @@ class StudentController
         ));
     }
 
+    public function siblingReport(Request $request)
+    {
+        $request->validate([
+            'program_type' => 'nullable|in:coaching,computer',
+            'class_id' => 'nullable|exists:classes,id',
+            'course_name' => 'nullable|string',
+            'status' => 'nullable|in:active,inactive',
+            'search' => 'nullable|string',
+        ]);
+
+        $siblingGroups = Student::with([
+            'class:id,name',
+            'fees' => function ($query) {
+                $query->select('id', 'student_id', 'amount', 'discount', 'status');
+            },
+        ])
+            ->where(function ($q) {
+                $q->whereNull('user_id')
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('role', 'student'));
+            })
+            ->whereNotNull('sibling_group_id')
+            ->orderBy('sibling_group_id')
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get()
+            ->groupBy('sibling_group_id')
+            ->filter(fn ($students) => $students->count() > 1)
+            ->filter(function ($students) use ($request) {
+                return $students->contains(function ($student) use ($request) {
+                    if ($request->filled('program_type') && $student->program_type !== $request->program_type) {
+                        return false;
+                    }
+
+                    if ($request->filled('class_id') && (string) $student->class_id !== (string) $request->class_id) {
+                        return false;
+                    }
+
+                    if ($request->filled('course_name') && $student->course_name !== $request->course_name) {
+                        return false;
+                    }
+
+                    if ($request->filled('status') && $student->status !== $request->status) {
+                        return false;
+                    }
+
+                    if ($request->filled('search')) {
+                        $search = strtolower(trim((string) $request->search));
+                        $haystack = strtolower(implode(' ', [
+                            $student->first_name,
+                            $student->last_name,
+                            $student->student_id,
+                            $student->admission_number,
+                            $student->contact_number,
+                            $student->father_name,
+                            $student->father_number,
+                            $student->mother_name,
+                            $student->course_name,
+                        ]));
+
+                        return str_contains($haystack, $search);
+                    }
+
+                    return true;
+                });
+            })
+            ->map(function ($students, $groupId) {
+                $fees = $students->flatMap->fees;
+                $feeTotal = $fees->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+                $feePaid = $fees
+                    ->where('status', 'paid')
+                    ->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+                $feePending = $fees
+                    ->whereIn('status', ['unpaid', 'partial'])
+                    ->sum(fn ($fee) => (float) $fee->amount - (float) ($fee->discount ?? 0));
+
+                return [
+                    'group_id' => $groupId,
+                    'father_name' => $students->pluck('father_name')->filter()->first() ?? '-',
+                    'father_number' => $students->pluck('father_number')->filter()->first() ?? '-',
+                    'mother_name' => $students->pluck('mother_name')->filter()->first() ?? '-',
+                    'students_count' => $students->count(),
+                    'active_students' => $students->where('status', 'active')->count(),
+                    'programs' => $students->pluck('program_type')->filter()->unique()->map(fn ($program) => ucfirst($program))->implode(', '),
+                    'fee_total' => $feeTotal,
+                    'fee_paid' => $feePaid,
+                    'fee_pending' => $feePending,
+                    'students' => $students,
+                ];
+            })
+            ->values();
+
+        $summary = [
+            'families' => $siblingGroups->count(),
+            'students' => $siblingGroups->sum('students_count'),
+            'active_students' => $siblingGroups->sum('active_students'),
+            'fee_total' => $siblingGroups->sum('fee_total'),
+            'fee_pending' => $siblingGroups->sum('fee_pending'),
+        ];
+
+        $classes = ClassModel::orderBy('name')->get(['id', 'name']);
+        $courses = Student::where('program_type', 'computer')
+            ->whereNotNull('course_name')
+            ->select('course_name')
+            ->distinct()
+            ->orderBy('course_name')
+            ->pluck('course_name');
+
+        return view('admin.students.sibling-report', compact(
+            'siblingGroups',
+            'summary',
+            'classes',
+            'courses'
+        ));
+    }
+
     public function create()
     {
         $classes = ClassModel::orderBy('name')->get(['id', 'name']);

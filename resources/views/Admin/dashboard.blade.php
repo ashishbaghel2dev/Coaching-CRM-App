@@ -217,6 +217,7 @@
         <div class="metric-card"><h6>Fees Collected</h6><h3>₹{{ number_format($stats['fees_collected'], 0) }}</h3></div>
         <div class="metric-card"><h6>Pending Fees</h6><h3>₹{{ number_format($stats['fees_pending'], 0) }}</h3></div>
         <div class="metric-card"><h6>Marked Today</h6><h3>{{ number_format($stats['attendance_today']) }}</h3></div>
+        <div class="metric-card"><h6>Pending Queries</h6><h3>{{ number_format($stats['pending_queries']) }}</h3><small><a href="{{ route('student-queries.index', ['query_status' => 'pending']) }}">View queries</a></small></div>
     </div>
 
     <div class="analytics-grid three-col mb-4">
@@ -398,6 +399,39 @@
                     </div>
                 @empty
                     <p class="text-muted">No fee records yet.</p>
+                @endforelse
+            </div>
+        </div>
+
+        <div class="dash-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Recent Student Queries</h5>
+                <a href="{{ route('student-queries.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+
+            <div class="mb-3">
+                <h6>Coaching</h6>
+                @forelse($recentCoachingQueries as $query)
+                    <div class="notification-item notification-info">
+                        <strong>{{ $query->name }}</strong>
+                        <div class="text-muted small">{{ $query->class->name ?? '-' }} | {{ $query->contact_number }} | {{ ucfirst(str_replace('_', ' ', $query->query_status)) }}</div>
+                        <small class="text-muted">{{ $query->created_at->format('d M Y, h:i A') }}</small>
+                    </div>
+                @empty
+                    <p class="text-muted">No coaching queries yet.</p>
+                @endforelse
+            </div>
+
+            <div>
+                <h6>Computer</h6>
+                @forelse($recentComputerQueries as $query)
+                    <div class="notification-item notification-attendance">
+                        <strong>{{ $query->name }}</strong>
+                        <div class="text-muted small">{{ $query->course_education ?? '-' }} | {{ $query->contact_number }} | {{ ucfirst(str_replace('_', ' ', $query->query_status)) }}</div>
+                        <small class="text-muted">{{ $query->created_at->format('d M Y, h:i A') }}</small>
+                    </div>
+                @empty
+                    <p class="text-muted">No computer queries yet.</p>
                 @endforelse
             </div>
         </div>

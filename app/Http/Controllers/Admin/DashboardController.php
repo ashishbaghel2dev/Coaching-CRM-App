@@ -7,6 +7,7 @@ use App\Models\Attendance;
 use App\Models\ClassModel;
 use App\Models\Student;
 use App\Models\StudentFee;
+use App\Models\StudentQuery;
 use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
@@ -38,6 +39,7 @@ class DashboardController
                 'fees_collected' => StudentFee::sum(DB::raw($paidAmountSql)),
                 'fees_pending' => StudentFee::sum(DB::raw($balanceAmountSql)),
                 'attendance_today' => Attendance::whereDate('date', $today)->count(),
+                'pending_queries' => StudentQuery::where('query_status', 'pending')->count(),
             ];
 
             $programPie = [
@@ -135,6 +137,17 @@ class DashboardController
                 ->limit(6)
                 ->get(['id', 'first_name', 'last_name', 'program_type', 'class_id', 'course_name', 'course_duration', 'created_at']);
 
+            $recentCoachingQueries = StudentQuery::with('class:id,name')
+                ->where('program_type', 'coaching')
+                ->latest()
+                ->limit(4)
+                ->get();
+
+            $recentComputerQueries = StudentQuery::where('program_type', 'computer')
+                ->latest()
+                ->limit(4)
+                ->get();
+
             $pendingAttendanceStudents = Student::where('status', 'active')
                 ->whereNotIn('id', Attendance::whereDate('date', $today)->select('student_id'))
                 ->count();
@@ -180,6 +193,8 @@ class DashboardController
                 'teacherTypeGraph',
                 'recentFees',
                 'recentStudents',
+                'recentCoachingQueries',
+                'recentComputerQueries',
                 'notifications'
             );
         });

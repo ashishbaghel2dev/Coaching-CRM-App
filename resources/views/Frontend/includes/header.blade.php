@@ -10,6 +10,8 @@
             <a href="#programs">Programs</a>
             <a href="#services">Services</a>
             <a href="#about">About</a>
+            <a href="{{ route('queries.coaching.create') }}">Coaching Query</a>
+            <a href="{{ route('queries.computer.create') }}">Computer Query</a>
         </nav>
 
         <a href="{{ route('login') }}" class="yg-login">Login</a>
