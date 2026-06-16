@@ -1,59 +1,186 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Institute Management CRM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel 12 management system for coaching institutes, tuition centers, and skill training programs. It includes public enquiry forms plus separate admin, teacher, and student portals for daily institute operations.
 
-## About Laravel
+## Live Project
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Live demo: [Open the project](https://your-live-project-url.com)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Replace the URL above with your deployed app link after hosting the project. Keep this link near the top of the README so visitors can access the live project immediately from GitHub.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+- Public landing page with coaching and computer course enquiry forms
+- Admin dashboard with students, teachers, classes, timetable, attendance, fees, invoices, and reports
+- Teacher portal for assigned students, timetable, and attendance
+- Student portal for profile, fees, attendance, timetable, and invoices
+- Student profile update request flow with admin approval
+- Fee tracking with paid, unpaid, and partial payment support
+- Bill and invoice preview/download support
+- SMTP/mail settings and student bill email workflow
+- Configurable institute branding from environment variables
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Laravel 12
+- PHP 8.2+
+- MySQL
+- Blade
 
-## Laravel Sponsors
+## Requirements
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Before running the project, install:
 
-### Premium Partners
+- PHP 8.2 or newer
+- Composer
+- Node.js and npm
+- MySQL or a compatible database
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Local Setup
 
-## Contributing
+Clone the repository:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone git@github.com:ashishbaghel2dev/Institute-Management-CRM.git
+cd your-repository-name
+```
 
-## Code of Conduct
+Install dependencies:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer install
+npm install
+```
 
-## Security Vulnerabilities
+Create the environment file:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+Update the database settings in `.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=coaching
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Run migrations:
+
+```bash
+php artisan migrate
+```
+
+Start the Laravel server:
+
+```bash
+php artisan serve
+```
+
+Start Vite in another terminal:
+
+```bash
+npm run dev
+```
+
+Open the local app:
+
+```text
+http://127.0.0.1:8000
+```
+
+## Build For Production
+
+Create optimized frontend assets:
+
+```bash
+npm run build
+```
+
+Clear and cache Laravel configuration:
+
+```bash
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+## Deployment Checklist
+
+Use this checklist when making the project accessible online:
+
+- Upload the project to a hosting provider that supports PHP 8.2+, Composer, Node, and MySQL.
+- Point the web root to the `public` directory.
+- Set `APP_ENV=production`.
+- Set `APP_DEBUG=false`.
+- Set `APP_URL` to your live domain.
+- Configure database credentials in `.env`.
+- Run `composer install --no-dev --optimize-autoloader`.
+- Run `npm install` and `npm run build`.
+- Run `php artisan migrate --force`.
+- Configure storage permissions for `storage` and `bootstrap/cache`.
+- Configure mail settings if invoice emails are needed.
+- Replace the live demo URL at the top of this README with your actual hosted link.
+
+## Login Access
+
+The application uses username and password login. Admin users can create and manage teacher and student accounts from the dashboard.
+
+For a public GitHub demo, add safe demo credentials here after creating them on your hosted project:
+
+```text
+Admin URL: /login
+Username: demo-admin
+Password: demo-password
+```
+
+Do not publish real institute credentials in this file.
+
+## Branding
+
+The project is designed to be reused for different institutes. Update these values in `.env`:
+
+```dotenv
+APP_NAME="Coaching Management Template"
+INSTITUTION_NAME="${APP_NAME}"
+INSTITUTION_TAGLINE="Complete coaching institute management for academics, attendance, fees, and student communication."
+INSTITUTION_COACHING_NAME="Coaching Program"
+INSTITUTION_COMPUTER_NAME="Computer Program"
+INSTITUTION_ADDRESS="Add your institute address"
+INSTITUTION_EMAIL="hello@example.com"
+INSTITUTION_PHONE="0000000000"
+INSTITUTION_DISPLAY_PHONE="00000 00000"
+INSTITUTION_LOGO="images/template-logo.svg"
+```
+
+Other labels, payment modes, and institute-specific settings are available in `config/institution.php`.
+
+## Important Routes
+
+```text
+/                  Public home page
+/login             Login page
+/dashboard         Admin dashboard
+/teacher/dashboard Teacher dashboard
+/student/dashboard Student dashboard
+/query/coaching    Coaching enquiry form
+/query/computer    Computer course enquiry form
+```
+
+## Testing
+
+Run the test suite:
+
+```bash
+php artisan test
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open for customization. Update this section with your preferred license before publishing the repository publicly.
